@@ -347,14 +347,21 @@ def download_portal_certificates(
 		_assert_cert_for_customer(doc, aliases)
 		filename, pdf_content = _get_uploaded_certificate_pdf(doc)
 		if not pdf_content:
-			pdf_content = get_print(
-				doctype="Assessment Result",
-				name=name,
-				print_format=format_name,
-				as_pdf=True,
-				letterhead=letterhead,
-				no_letterhead=cint(no_letterhead),
-			)
+			# Print permission is checked against the session user (Guest for portal calls);
+			# the secret and customer ownership were verified above.
+			previous_user = frappe.session.user
+			frappe.set_user("Administrator")
+			try:
+				pdf_content = get_print(
+					doctype="Assessment Result",
+					name=name,
+					print_format=format_name,
+					as_pdf=True,
+					letterhead=letterhead,
+					no_letterhead=cint(no_letterhead),
+				)
+			finally:
+				frappe.set_user(previous_user)
 			filename = f"{name}.pdf"
 		return filename.replace("/", "_"), pdf_content
 
