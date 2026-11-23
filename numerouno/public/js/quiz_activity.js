@@ -187,13 +187,14 @@ function collect_answer_updates(dialog) {
 
 function create_assessment_result(frm) {
 	frappe.confirm(
-		__('Do you want to create an Assessment Result for this Quiz Activity?'),
+		__('Do you want to create an Assessment Result for this Quiz Activity? If this course requires Practical Assesment, confirming here records instructor confirmation.'),
 		function() {
-			// Yes
+			// Yes — pass instructor override so practical-gated courses can proceed when instructor confirms.
 			frappe.call({
 				method: 'numerouno.numerouno.api.quiz_api.create_assessment_result_from_quiz_activity',
 				args: {
-					quiz_activity_name: frm.doc.name
+					quiz_activity_name: frm.doc.name,
+					instructor_confirmed_create: 1
 				},
 				freeze: true,
 				freeze_message: __('Creating Assessment Result...'),

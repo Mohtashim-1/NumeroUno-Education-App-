@@ -155,7 +155,10 @@ def create_assessment_results_bulk(quiz_activity_names):
 
     for name in names:
         try:
-            result = create_assessment_result_from_quiz_activity(name) or {}
+            # Staff bulk create = instructor confirmation override for practical-gated courses.
+            result = create_assessment_result_from_quiz_activity(
+                name, instructor_confirmed_create=1
+            ) or {}
             status = result.get("status")
             result_id = result.get("assessment_result_id") or result.get("assessment_result")
             message = result.get("message") or ""

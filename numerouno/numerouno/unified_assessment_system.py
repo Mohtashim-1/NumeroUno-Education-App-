@@ -237,6 +237,29 @@ class UnifiedAssessmentSystem:
                 frappe.log_error(f"Failed to get assessment criteria from Assessment Settings: {str(e)}", "Unified Assessment System")
                 return
             
+            # Practical-required courses: do not create Assessment Result from LMS quiz alone.
+            student_group_for_gate = assessment_plan_doc.student_group
+            from numerouno.numerouno.utils.practical_assessment_gate import (
+                check_assessment_result_creation_allowed,
+            )
+
+            existing_ar = frappe.db.get_value(
+                "Assessment Result",
+                {
+                    "student": student,
+                    "assessment_plan": assessment_plan,
+                    "docstatus": ["<", 2],
+                },
+            )
+            if not existing_ar:
+                gate = check_assessment_result_creation_allowed(student, student_group_for_gate)
+                if not gate.get("allowed"):
+                    print(f"[UNIFIED] Deferred Assessment Result create: {gate.get('reason')}")
+                    frappe.logger().info(
+                        f"[UNIFIED] Deferred AR create for {student}: {gate.get('reason')}"
+                    )
+                    return None
+
             # Get or create unified assessment result
             print(f"[UNIFIED DEBUG] About to find or create assessment result for student: {student}, plan: {assessment_plan}")
             assessment_result = UnifiedAssessmentSystem.find_or_create_assessment_result(

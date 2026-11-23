@@ -13,12 +13,12 @@ CONFIRMED_ON_FIELD = "custom_trainer_confirmed_on"
 # Portal / client download / digest emails:
 # - created before this date → visible without instructor confirmation (legacy)
 # - created on/after this date → instructor confirmation required
-# Policy start = Monday 26 Oct 2026 (legacy through Sunday 25 Oct 2026).
-TRAINER_CONFIRMATION_POLICY_START = "2026-10-26"
+# From 2026-11-23 (ADNOC): do not touch older certificates.
+TRAINER_CONFIRMATION_POLICY_START = "2026-11-23"
 
-# Temporary kill-switch: when False, certificate portal / downloads / digests
-# ignore instructor confirmation and show certificates as before.
-PORTAL_TRAINER_CONFIRMATION_ENABLED = False
+# When True, certificate portal / downloads / digests / print require
+# instructor confirmation for Assessment Results created on/after policy start.
+PORTAL_TRAINER_CONFIRMATION_ENABLED = True
 
 # Formats that are certificates (not theory reports / attendance / ID cards).
 _CERTIFICATE_ALIASES = {
@@ -95,7 +95,7 @@ def get_trainer_confirmation_policy_start():
 
 
 def requires_trainer_confirmation_for_portal(doc) -> bool:
-	"""True when certificate falls under the confirmation-required policy (from 26 Oct 2026)."""
+	"""True when certificate falls under the confirmation-required policy (from 23 Nov 2026)."""
 	if not is_portal_trainer_confirmation_enabled():
 		return False
 
@@ -118,8 +118,8 @@ def requires_trainer_confirmation_for_portal(doc) -> bool:
 def is_ready_for_client_portal(doc) -> bool:
 	"""Portal visibility / client download / digest eligibility.
 
-	Legacy certificates created before 26 Oct 2026 remain visible without
-	instructor confirmation. From 26 Oct 2026 onward, confirmation is required.
+	Legacy certificates created before 23 Nov 2026 remain visible without
+	instructor confirmation. From 23 Nov 2026 onward, confirmation is required.
 	"""
 	if not is_portal_trainer_confirmation_enabled():
 		return True
@@ -230,6 +230,33 @@ def set_trainer_confirmation(assessment_result: str, confirmed: int = 1) -> dict
 		values["custom_portal_digest_sent"] = 0
 
 	frappe.db.set_value("Assessment Result", assessment_result, values, update_modified=True)
+
+	# Timeline comment for audit (ADNOC / instructor confirmation trail).
+	try:
+		from frappe.desk.form.utils import add_comment
+
+		if confirmed:
+			comment_text = _(
+				"Instructor confirmed Assessment Result for certificate. "
+				"Confirmed by {0} on {1}."
+			).format(frappe.session.user, now)
+		else:
+			comment_text = _(
+				"Instructor cleared certificate confirmation. "
+				"Cleared by {0} on {1}."
+			).format(frappe.session.user, now)
+		add_comment(
+			reference_doctype="Assessment Result",
+			reference_name=assessment_result,
+			content=comment_text,
+			comment_email=frappe.session.user or "system",
+			comment_by=frappe.session.user or "system",
+		)
+	except Exception:
+		frappe.logger().warning(
+			f"[TRAINER CONFIRMATION] Failed to add comment on {assessment_result}"
+		)
+
 	return {
 		"assessment_result": assessment_result,
 		"confirmed": confirmed,

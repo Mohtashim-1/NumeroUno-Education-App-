@@ -14,6 +14,10 @@ from numerouno.numerouno.utils.assessment_eligibility import (
 	ensure_assessment_eligible,
 	get_assessment_eligibility,
 )
+from numerouno.numerouno.utils.practical_assessment_gate import (
+	add_instructor_create_comment,
+	check_assessment_result_creation_allowed,
+)
 
 
 @contextmanager
@@ -1785,96 +1789,103 @@ def submit_quiz_from_mcqs(quiz_name, student, student_group, answers, attempt_id
                     assessment_result_id = existing_result
                     print(f"\n[ASSESSMENT RESULT] Reusing existing: {assessment_result_id}")
                 else:
-                    print(f"\n[ASSESSMENT RESULT] Creating Assessment Result...")
-                    assessment_result = frappe.new_doc("Assessment Result")
-                    assessment_result.assessment_plan = assessment_plan
-                    assessment_result.student = student
-                    if hasattr(assessment_result, "student_group"):
-                        assessment_result.student_group = student_group
-                    assessment_result.total_score = raw_score
+                    practical_gate = check_assessment_result_creation_allowed(
+                        student, student_group
+                    )
+                    if not practical_gate.get("allowed"):
+                        assessment_result_error = practical_gate.get("reason")
+                        print(f"\n[ASSESSMENT RESULT] Deferred (practical required): {assessment_result_error}")
+                    else:
+                        print(f"\n[ASSESSMENT RESULT] Creating Assessment Result...")
+                        assessment_result = frappe.new_doc("Assessment Result")
+                        assessment_result.assessment_plan = assessment_plan
+                        assessment_result.student = student
+                        if hasattr(assessment_result, "student_group"):
+                            assessment_result.student_group = student_group
+                        assessment_result.total_score = raw_score
 
-                    plan_doc = frappe.get_doc("Assessment Plan", assessment_plan)
+                        plan_doc = frappe.get_doc("Assessment Plan", assessment_plan)
 
-                    if hasattr(plan_doc, "assessment_criteria") and plan_doc.assessment_criteria:
-                        written_assessment_found = False
-                        for plan_criteria in plan_doc.assessment_criteria:
-                            criteria_name = plan_criteria.assessment_criteria
-                            criteria_max_score = plan_criteria.maximum_score
+                        if hasattr(plan_doc, "assessment_criteria") and plan_doc.assessment_criteria:
+                            written_assessment_found = False
+                            for plan_criteria in plan_doc.assessment_criteria:
+                                criteria_name = plan_criteria.assessment_criteria
+                                criteria_max_score = plan_criteria.maximum_score
 
-                            if "Written Assessment" in criteria_name:
+                                if "Written Assessment" in criteria_name:
+                                    assessment_result.append(
+                                        "details",
+                                        {
+                                            "assessment_criteria": criteria_name,
+                                            "maximum_score": criteria_max_score,
+                                            "score": raw_score,
+                                        },
+                                    )
+                                    print(
+                                        f"    Added detail: {criteria_name} (max: {criteria_max_score}, score: {raw_score})"
+                                    )
+                                    written_assessment_found = True
+                                    break
+
+                            if not written_assessment_found and plan_doc.assessment_criteria:
+                                first_criteria = plan_doc.assessment_criteria[0]
                                 assessment_result.append(
                                     "details",
                                     {
-                                        "assessment_criteria": criteria_name,
-                                        "maximum_score": criteria_max_score,
+                                        "assessment_criteria": first_criteria.assessment_criteria,
+                                        "maximum_score": first_criteria.maximum_score,
                                         "score": raw_score,
                                     },
                                 )
-                                print(
-                                    f"    Added detail: {criteria_name} (max: {criteria_max_score}, score: {raw_score})"
+                                print(f"    Added first criteria: {first_criteria.assessment_criteria}")
+                        else:
+                            print(
+                                "  ✗ WARNING: Assessment Plan has no criteria. Cannot create Assessment Result without details."
+                            )
+                            assessment_result = None
+
+                        if assessment_result:
+                            company = None
+                            try:
+                                company = frappe.defaults.get_user_default("Company")
+                                if not company:
+                                    company = frappe.defaults.get_global_default("company")
+                                if not company:
+                                    company = frappe.db.get_single_value("System Settings", "default_company")
+                                if not company:
+                                    companies = frappe.get_all("Company", fields=["name"], limit=1)
+                                    if companies:
+                                        company = (
+                                            companies[0].get("name")
+                                            if isinstance(companies[0], dict)
+                                            else companies[0].name
+                                        )
+
+                                if company:
+                                    assessment_result.custom_company = company
+                                    print(f"    Set company: {company}")
+                                else:
+                                    print("    ✗ WARNING: No company found. Assessment Result may fail validation.")
+                            except Exception as e:
+                                print(f"    ✗ WARNING: Error getting company: {str(e)}")
+
+                            _insert_doc_as_admin(assessment_result)
+                            assessment_result_id = assessment_result.name
+                            print(f"  ✓ Assessment Result created: {assessment_result_id}")
+
+                            try:
+                                _submit_doc_as_admin(assessment_result)
+                                print(f"  ✓ Assessment Result submitted: {assessment_result_id}")
+                            except Exception as submit_error:
+                                error_msg = (
+                                    f"Failed to submit Assessment Result {assessment_result_id}: {str(submit_error)}"
                                 )
-                                written_assessment_found = True
-                                break
-
-                        if not written_assessment_found and plan_doc.assessment_criteria:
-                            first_criteria = plan_doc.assessment_criteria[0]
-                            assessment_result.append(
-                                "details",
-                                {
-                                    "assessment_criteria": first_criteria.assessment_criteria,
-                                    "maximum_score": first_criteria.maximum_score,
-                                    "score": raw_score,
-                                },
-                            )
-                            print(f"    Added first criteria: {first_criteria.assessment_criteria}")
-                    else:
-                        print(
-                            "  ✗ WARNING: Assessment Plan has no criteria. Cannot create Assessment Result without details."
-                        )
-                        assessment_result = None
-
-                    if assessment_result:
-                        company = None
-                        try:
-                            company = frappe.defaults.get_user_default("Company")
-                            if not company:
-                                company = frappe.defaults.get_global_default("company")
-                            if not company:
-                                company = frappe.db.get_single_value("System Settings", "default_company")
-                            if not company:
-                                companies = frappe.get_all("Company", fields=["name"], limit=1)
-                                if companies:
-                                    company = (
-                                        companies[0].get("name")
-                                        if isinstance(companies[0], dict)
-                                        else companies[0].name
-                                    )
-
-                            if company:
-                                assessment_result.custom_company = company
-                                print(f"    Set company: {company}")
-                            else:
-                                print("    ✗ WARNING: No company found. Assessment Result may fail validation.")
-                        except Exception as e:
-                            print(f"    ✗ WARNING: Error getting company: {str(e)}")
-
-                        _insert_doc_as_admin(assessment_result)
-                        assessment_result_id = assessment_result.name
-                        print(f"  ✓ Assessment Result created: {assessment_result_id}")
-
-                        try:
-                            _submit_doc_as_admin(assessment_result)
-                            print(f"  ✓ Assessment Result submitted: {assessment_result_id}")
-                        except Exception as submit_error:
-                            error_msg = (
-                                f"Failed to submit Assessment Result {assessment_result_id}: {str(submit_error)}"
-                            )
-                            print(f"  ✗ {error_msg}")
-                            frappe.log_error(
-                                f"{error_msg}\nTraceback: {frappe.get_traceback()}",
-                                "Quiz Submission",
-                            )
-                            assessment_result_error = error_msg
+                                print(f"  ✗ {error_msg}")
+                                frappe.log_error(
+                                    f"{error_msg}\nTraceback: {frappe.get_traceback()}",
+                                    "Quiz Submission",
+                                )
+                                assessment_result_error = error_msg
             except Exception as e:
                 error_msg = f"Error creating Assessment Result: {str(e)}"
                 print(f"  ✗ {error_msg}")
@@ -2512,8 +2523,14 @@ def _update_assessment_result_from_quiz_activity(assessment_result_name, quiz_ac
 
 
 @frappe.whitelist()
-def create_assessment_result_from_quiz_activity(quiz_activity_name):
-    """Create Assessment Result from Quiz Activity manually"""
+def create_assessment_result_from_quiz_activity(quiz_activity_name, instructor_confirmed_create=0):
+    """Create Assessment Result from Quiz Activity manually.
+
+    For courses with ``custom_required_practical_assesment``, creation is blocked
+    until a Practical Assesment exists, unless ``instructor_confirmed_create=1``
+    and the caller has an authorized instructor role.
+    """
+    instructor_confirmed_create = cint(instructor_confirmed_create)
     frappe.logger().info(f"="*80)
     frappe.logger().info(f"[CREATE ASSESSMENT RESULT] Starting for Quiz Activity: {quiz_activity_name}")
     frappe.logger().info(f"="*80)
@@ -2836,6 +2853,40 @@ def create_assessment_result_from_quiz_activity(quiz_activity_name):
                 "message": f"Assessment Result already exists and was synced: {existing_result}",
                 "assessment_result_id": existing_result
             }
+
+        practical_gate = check_assessment_result_creation_allowed(
+            student,
+            student_group,
+            instructor_confirmed_create=instructor_confirmed_create,
+            course=getattr(student_group_doc, "course", None),
+        )
+        if not practical_gate.get("allowed"):
+            error_msg = practical_gate.get("reason") or _(
+                "Practical Assesment required before Assessment Result can be created."
+            )
+            try:
+                from frappe.desk.form.utils import add_comment
+
+                add_comment(
+                    reference_doctype="Quiz Activity",
+                    reference_name=quiz_activity_name,
+                    content=(
+                        f"⏳ Assessment Result creation deferred.\n\n{error_msg}\n\n"
+                        "Create/submit Practical Assesment, or confirm create from "
+                        "Instructor Portal / Quiz Activity (instructor override)."
+                    ),
+                    comment_email=frappe.session.user or "system",
+                    comment_by=frappe.session.user or "system",
+                )
+                frappe.db.commit()
+            except Exception:
+                pass
+            return {
+                "status": "error",
+                "message": error_msg,
+                "requires_practical": True,
+                "course": practical_gate.get("course"),
+            }
         
         # Create Assessment Result
         frappe.logger().info(f"[ASSESSMENT RESULT] Creating new Assessment Result...")
@@ -3001,6 +3052,32 @@ def create_assessment_result_from_quiz_activity(quiz_activity_name):
             frappe.logger().error(f"[ASSESSMENT RESULT] Failed to update Quiz Activity with custom fields: {str(update_err)}")
             frappe.log_error(f"Failed to update Quiz Activity with custom fields: {str(update_err)}", "Update Quiz Activity Custom Fields")
         
+        # Instructor override: mark confirmed + timeline comment on AR and Quiz Activity.
+        if instructor_confirmed_create and practical_gate.get("instructor_override"):
+            try:
+                from numerouno.numerouno.utils.trainer_confirmation import set_trainer_confirmation
+
+                set_trainer_confirmation(assessment_result.name, confirmed=1)
+            except Exception as confirm_err:
+                frappe.logger().warning(
+                    f"[ASSESSMENT RESULT] Instructor confirm after create failed: {confirm_err}"
+                )
+            add_instructor_create_comment(
+                "Assessment Result",
+                assessment_result.name,
+                _(
+                    "Instructor confirmed to create Assessment Result "
+                    "(practical requirement overridden). Confirmed by {0}."
+                ).format(frappe.session.user),
+            )
+            add_instructor_create_comment(
+                "Quiz Activity",
+                quiz_activity_name,
+                _(
+                    "Instructor confirmed to create Assessment Result {0}."
+                ).format(assessment_result.name),
+            )
+
         # Add success comment to Quiz Activity with clear details
         try:
             from frappe.desk.form.utils import add_comment
