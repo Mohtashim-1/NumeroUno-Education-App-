@@ -178,6 +178,8 @@ def assert_trainer_confirmed_for_certificate(doc, method=None, print_settings=No
 	"""Doc event: before_print on Assessment Result.
 
 	Frappe hooks call ``(doc, method, *args)``, so ``method`` is required.
+	Legacy certificates created before the policy start date are not blocked
+	(same rule as portal visibility — do not touch older certificates).
 	"""
 	# Same temporary kill-switch as portal visibility.
 	if not PORTAL_TRAINER_CONFIRMATION_ENABLED:
@@ -185,6 +187,10 @@ def assert_trainer_confirmed_for_certificate(doc, method=None, print_settings=No
 
 	print_format = resolve_print_format_name(print_settings)
 	if not is_certificate_print_format(print_format):
+		return
+
+	# Pre-policy certificates download/print without instructor confirmation.
+	if not requires_trainer_confirmation_for_portal(doc):
 		return
 
 	if is_trainer_confirmed(doc):
