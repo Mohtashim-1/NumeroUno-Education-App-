@@ -654,6 +654,34 @@ def create_supplier_portal_user(supplier, email=None, full_name=None, password=N
 	}
 
 
+@frappe.whitelist()
+def reset_supplier_portal_user_password(supplier, email, password, send_email=0):
+	"""Desk action: set a new password for a user already linked under Supplier → Portal Users."""
+	frappe.only_for(("System Manager", "Accounts Manager", "Purchase Manager", "Purchase User"))
+
+	if not supplier or not frappe.db.exists("Supplier", supplier):
+		frappe.throw(_("Supplier not found."))
+
+	email = (email or "").strip().lower()
+	password = password or ""
+	if len(password) < 8:
+		frappe.throw(_("Password must be at least 8 characters."))
+
+	doc = frappe.get_doc("Supplier", supplier)
+	if not any((row.user or "").lower() == email for row in (doc.portal_users or [])):
+		frappe.throw(_("{0} is not a portal user of {1}.").format(email, supplier))
+
+	from frappe.utils.password import update_password
+
+	update_password(email, password)
+
+	if cint(send_email):
+		full_name = frappe.db.get_value("User", email, "full_name") or email
+		_send_portal_credentials_email(email, full_name, password, supplier)
+
+	return {"ok": 1, "user": email}
+
+
 def _send_portal_credentials_email(email, full_name, password, supplier):
 	try:
 		portal_url = get_url("/supplier-invoice-portal")
