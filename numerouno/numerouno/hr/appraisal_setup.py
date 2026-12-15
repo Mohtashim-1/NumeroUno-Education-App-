@@ -216,6 +216,23 @@ def grant_appraisal_access(users: dict[str, str] | None = None):
 		},
 	}
 
+	# A Custom DocPerm on a doctype makes Frappe ignore ALL of its standard DocPerms, so
+	# carry the standard role permissions over first or HR User/Manager etc. lose access.
+	for doctype in permissions:
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": ["!=", APPRAISAL_ROLE]}):
+			continue
+		for perm in frappe.get_all("DocPerm", filters={"parent": doctype}, fields="*"):
+			if perm.role == APPRAISAL_ROLE or frappe.db.exists(
+				"Custom DocPerm", {"parent": doctype, "role": perm.role, "permlevel": perm.permlevel}
+			):
+				continue
+			copy = frappe.new_doc("Custom DocPerm")
+			for key, value in perm.items():
+				if key not in ("name", "creation", "modified", "modified_by", "owner", "idx", "docstatus"):
+					copy.set(key, value)
+			copy.parent = doctype
+			copy.save(ignore_permissions=True)
+
 	for doctype, rights in permissions.items():
 		filters = {"parent": doctype, "role": APPRAISAL_ROLE, "permlevel": 0}
 		name = frappe.db.get_value("Custom DocPerm", filters, "name")
