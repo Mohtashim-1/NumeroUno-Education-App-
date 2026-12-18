@@ -1248,59 +1248,92 @@ def create_manual_payment_entry_for_draft_invoice(sales_invoice, student_group_d
     
 
 @frappe.whitelist()
-def create_sales_order_from_student_group(doc, method):
+def create_sales_order_from_student_group(doc=None, method=None, student_group_name=None):
     """
     Create or update Sales Orders based on Customer + Purchase Order (PO) combination.
-    
+
     Rules:
     1. Single Sales Order for Same Customer + Same PO (if not submitted)
     2. Multiple Student Groups with same PO update the same Sales Order
     3. Only create new Sales Order if existing one is submitted (docstatus == 1)
     4. If no PO exists, group by customer + payment mode (fallback behavior)
+
+    Must run after the Student Group is saved (on_update / manual button), never during
+    validate/before_insert: Sales Order.custom_student_group would fail link validation.
     """
+    # Manual desk button passes student_group_name; doc-event hooks pass the Document.
+    if not hasattr(doc, "students"):
+        student_group_name = student_group_name or doc
+        if not student_group_name:
+            frappe.throw(_("Student Group is required"))
+        doc = frappe.get_doc("Student Group", student_group_name)
+        method = method or "manual"
+
+    # Safety: never create linked SOs before the group exists in DB.
+    if not doc.name or not frappe.db.exists("Student Group", doc.name):
+        frappe.log_error(
+            title="Sales Order Creation Error",
+            message=(
+                "Skipped create_sales_order_from_student_group because Student Group "
+                f"{getattr(doc, 'name', None)} is not saved yet (method={method})."
+            ),
+            reference_doctype="Student Group",
+            reference_name=getattr(doc, "name", None),
+        )
+        return
+
+    # Prevent recursive/re-entrant runs from nested saves in the same request.
+    flag_key = f"_creating_so_for_{doc.name}"
+    if frappe.flags.get(flag_key):
+        return
+    frappe.flags[flag_key] = True
+
+    raise_on_error = method == "manual"
+
     try:
         print(f"=== Starting create_sales_order_from_student_group for {doc.name} ===")
-        
+
         if not doc.students:
-            frappe.msgprint(_("No students found in this Student Group"))
+            if raise_on_error:
+                frappe.msgprint(_("No students found in this Student Group"))
             return
-        
+
         print(f"Found {len(doc.students)} students in Student Group")
-        
+
         # Get course rate
         course_rate = frappe.db.get_value("Course", doc.course, "custom_course_rate")
         if not course_rate:
             frappe.msgprint(_("No course rate found for course: {0}").format(doc.course))
             return
-        
+
         print(f"Course rate: {course_rate}")
-        
+
         # Group students by customer and PO (or customer + payment_mode if no PO)
         customer_po_groups = {}
         students_with_orders = 0
         students_without_orders = 0
-        
+
         for row in doc.students:
             print(f"Processing student: {row.student}, custom_sales_order: {row.custom_sales_order}")
-            
+
             if not row.custom_sales_order:  # Only process students without sales orders
                 students_without_orders += 1
                 customer = row.customer_name or doc.custom_customer
                 payment_mode = row.custom_mode_of_payment or "Cash Payment"  # Default to Cash Payment
                 po_number = row.customer_purchase_order or None
-                
+
                 print(f"Student {row.student}: customer={customer}, payment_mode={payment_mode}, PO={po_number}")
-                
+
                 if not customer:
                     frappe.msgprint(f"Student {row.student} has no customer assigned")
                     continue
-                
+
                 # Create key for grouping: (customer, PO) if PO exists, else (customer, payment_mode)
                 if po_number:
                     group_key = (customer, po_number, "PO")
                 else:
                     group_key = (customer, payment_mode, "NO_PO")
-                
+
                 if group_key not in customer_po_groups:
                     customer_po_groups[group_key] = {
                         'customer': customer,
@@ -1309,17 +1342,21 @@ def create_sales_order_from_student_group(doc, method):
                         'students': [],
                         'group_type': "PO" if po_number else "NO_PO"
                     }
-                
+
                 customer_po_groups[group_key]['students'].append(row)
             else:
                 students_with_orders += 1
-        
+
         print(f"Students with orders: {students_with_orders}, Students without orders: {students_without_orders}")
         print(f"Customer-PO groups: {len(customer_po_groups)}")
-        
+
+        if not customer_po_groups:
+            return
+
         created_orders = []
         updated_orders = []
-        
+        failed_groups = []
+
         # Create or update sales order for each customer-PO combination
         for group_key, group_data in customer_po_groups.items():
             try:
@@ -1327,12 +1364,12 @@ def create_sales_order_from_student_group(doc, method):
                 po_number = group_data['po_number']
                 payment_mode = group_data['payment_mode']
                 group_type = group_data['group_type']
-                
+
                 print(f"Processing group: customer={customer}, PO={po_number}, payment_mode={payment_mode}, type={group_type}, students={len(group_data['students'])}")
-                
+
                 existing_so = None
                 should_create_new = False
-                
+
                 # Logic for finding existing Sales Order
                 if group_type == "PO" and po_number:
                     # For PO-based groups: Find SO by customer + PO (not submitted)
@@ -1346,7 +1383,7 @@ def create_sales_order_from_student_group(doc, method):
                         fields=["name", "docstatus"],
                         order_by="creation desc"  # Get most recent first
                     )
-                    
+
                     if existing_so_list:
                         # Check if any existing SO is not submitted (docstatus == 0)
                         for so_item in existing_so_list:
@@ -1354,7 +1391,7 @@ def create_sales_order_from_student_group(doc, method):
                                 existing_so = so_item
                                 print(f"Found existing draft Sales Order: {existing_so.name} for customer {customer} and PO {po_number}")
                                 break
-                        
+
                         # If all existing SOs are submitted, create a new one
                         if not existing_so:
                             should_create_new = True
@@ -1374,23 +1411,23 @@ def create_sales_order_from_student_group(doc, method):
                         },
                         fields=["name", "docstatus"]
                     )
-                    
+
                     if existing_so_list:
                         existing_so = existing_so_list[0]
                         print(f"Found existing Sales Order (no PO): {existing_so.name}")
                     else:
                         should_create_new = True
-                
+
                 # Update existing SO or create new one
                 if existing_so and not should_create_new:
                     # Update the existing Sales Order
                     so = frappe.get_doc("Sales Order", existing_so.name)
                     print(f"Updating existing Sales Order: {so.name}")
-                    
+
                     # Update payment mode if needed
                     if group_type == "NO_PO":
                         so.custom_mode_of_payment = payment_mode
-                    
+
                     # Find the item row for this course
                     item_found = False
                     for item in so.items:
@@ -1400,7 +1437,7 @@ def create_sales_order_from_student_group(doc, method):
                             item_found = True
                             print(f"Updated existing item row: qty={item.qty}")
                             break
-                    
+
                     if not item_found:
                         # If not found, add a new item row
                         so.append("items", {
@@ -1411,19 +1448,19 @@ def create_sales_order_from_student_group(doc, method):
                         })
                         print(f"Added new item row for course: {doc.course}")
                     append_food_for_student_rows(so, group_data['students'], default_student_group=doc.name)
-                    
+
                     # Ensure PO number is set if it wasn't before
                     if po_number and not so.po_no:
                         so.po_no = po_number
                         print(f"Set PO number: {po_number}")
-                    
+
                     # Note: custom_student_group is preserved if it exists
                     # Multiple student groups can update the same SO, so we don't overwrite
                     # The SO will contain items from multiple student groups
                     if not so.custom_student_group:
                         so.custom_student_group = doc.name
                         print(f"Set Student Group link: {doc.name}")
-                    
+
                     so.save()
                     sales_order = so
                     updated_orders.append({
@@ -1434,31 +1471,31 @@ def create_sales_order_from_student_group(doc, method):
                         'student_count': len(group_data['students'])
                     })
                     print(f"✅ Updated Sales Order {sales_order.name}")
-                    
+
                 else:
                     # Create a new Sales Order
                     sales_order = frappe.new_doc("Sales Order")
                     sales_order.customer = customer
                     sales_order.posting_date = frappe.utils.today()
                     sales_order.custom_mode_of_payment = payment_mode
-                    
+
                     # Set PO number if available
                     if po_number:
                         sales_order.po_no = po_number
-                    
+
                     # Ensure delivery date is after posting date to avoid validation error
                     posting_date = getdate(sales_order.posting_date)
                     course_end_date = getdate(doc.to_date)
-                    
+
                     if course_end_date > posting_date:
                         sales_order.delivery_date = doc.to_date
                     else:
                         # If course has ended, set delivery date to 7 days after posting date
                         sales_order.delivery_date = add_days(posting_date, 7)
-                    
+
                     # Add link back to Student Group (first one that creates this SO)
                     sales_order.custom_student_group = doc.name
-                    
+
                     # Add item details
                     sales_order.append("items", {
                         "item_code": doc.course,
@@ -1471,7 +1508,7 @@ def create_sales_order_from_student_group(doc, method):
                         group_data['students'],
                         default_student_group=doc.name,
                     )
-                    
+
                     # Add taxes
                     sales_order.append("taxes", {
                         "charge_type": "On Net Total",
@@ -1480,11 +1517,11 @@ def create_sales_order_from_student_group(doc, method):
                         "rate": 5,
                         "cost_center": "Main - NUTC",
                     })
-                    
+
                     # Insert the Sales Order
                     sales_order.insert()
                     print(f"✅ Created new Sales Order: {sales_order.name}")
-                    
+
                     created_orders.append({
                         'sales_order': sales_order.name,
                         'customer': customer,
@@ -1492,50 +1529,85 @@ def create_sales_order_from_student_group(doc, method):
                         'payment_mode': payment_mode,
                         'student_count': len(group_data['students'])
                     })
-                
+
                 # Update student records with the sales order reference
                 for student_row in group_data['students']:
-                    # Update the student row in the child table
-                    frappe.db.set_value(
-                        "Student Group Student",
-                        student_row.name,
-                        "custom_sales_order",
-                        sales_order.name
-                    )
+                    if student_row.name:
+                        frappe.db.set_value(
+                            "Student Group Student",
+                            student_row.name,
+                            "custom_sales_order",
+                            sales_order.name,
+                            update_modified=False,
+                        )
                     # Update in-memory doc for immediate UI feedback (if returned)
                     student_row.custom_sales_order = sales_order.name
-                
-                # Commit the changes to ensure they are saved
-                frappe.db.commit()
-                
+
             except Exception as e:
                 print(f"Error processing group {group_key}: {str(e)}")
-                frappe.log_error(f"Error in create_sales_order_from_student_group for group {group_key}: {str(e)}", "Sales Order Creation Error")
-                frappe.throw(f"Error creating/updating Sales Order: {str(e)}")
-        
-        # Show success message
+                failed_groups.append({"group": group_key, "error": str(e)})
+                frappe.log_error(
+                    title="Sales Order Creation Error",
+                    message=(
+                        f"Error in create_sales_order_from_student_group for "
+                        f"Student Group {doc.name}, group {group_key}: {e}\n\n"
+                        f"{frappe.get_traceback()}"
+                    ),
+                    reference_doctype="Student Group",
+                    reference_name=doc.name,
+                )
+                if raise_on_error:
+                    frappe.throw(_("Error creating/updating Sales Order: {0}").format(str(e)))
+
+        # Show success / partial-failure message
         if created_orders or updated_orders:
             message = ""
             if created_orders:
                 message += f"✅ Created {len(created_orders)} new Sales Order(s):\n"
                 for order in created_orders:
                     message += f"• {order['sales_order']} for {order['customer']} (PO: {order['po_number']}, Mode: {order['payment_mode']}) - {order['student_count']} students\n"
-            
+
             if updated_orders:
                 message += f"\n🔄 Updated {len(updated_orders)} existing Sales Order(s):\n"
                 for order in updated_orders:
                     message += f"• {order['sales_order']} for {order['customer']} (PO: {order['po_number']}, Mode: {order['payment_mode']}) - {order['student_count']} students\n"
-            
+
             frappe.msgprint(message)
             print(f"Successfully processed {len(created_orders)} new and {len(updated_orders)} updated sales orders")
-        else:
+        elif raise_on_error and not failed_groups:
             frappe.msgprint("No Sales Orders created or updated - all students already have sales orders")
             print("No sales orders created or updated - all students already have sales orders")
-            
+
+        if failed_groups and not raise_on_error:
+            frappe.msgprint(
+                _(
+                    "Student Group {0} was saved, but {1} Sales Order group(s) failed. "
+                    "Check Error Log and use Actions → Create Sales Orders (Multi)."
+                ).format(doc.name, len(failed_groups)),
+                indicator="orange",
+                title=_("Sales Order Warning"),
+            )
+
     except Exception as e:
         print(f"Error in create_sales_order_from_student_group: {str(e)}")
-        frappe.log_error(frappe.get_traceback(), "Sales Order Creation Error")
-        frappe.throw(f"Error creating Sales Orders: {str(e)}")
+        frappe.log_error(
+            title="Sales Order Creation Error",
+            message=frappe.get_traceback(),
+            reference_doctype="Student Group",
+            reference_name=getattr(doc, "name", None),
+        )
+        if raise_on_error:
+            frappe.throw(_("Error creating Sales Orders: {0}").format(str(e)))
+        else:
+            frappe.msgprint(
+                _(
+                    "Student Group {0} was saved, but Sales Order creation failed: {1}"
+                ).format(doc.name, str(e)),
+                indicator="orange",
+                title=_("Sales Order Warning"),
+            )
+    finally:
+        frappe.flags[flag_key] = False
 
 
 @frappe.whitelist()

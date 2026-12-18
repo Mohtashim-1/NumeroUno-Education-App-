@@ -209,14 +209,18 @@ doc_events = {
 		"before_save": "numerouno.numerouno.doctype.student_group.student_group.create_academic_term",
         "validate": ["numerouno.numerouno.doctype.student_group.student_group.validate_course_location",
                      "numerouno.numerouno.doctype.student_group.student_group.sync_children",
-                     "numerouno.numerouno.doctype.student_group.student_group.create_sales_order_from_student_group",
                     # "numerouno.numerouno.doctype.student_group.student_group.create_sales_order_for_purchase_order",
                     # "numerouno.numerouno.doctype.student_group.student_group.create_sales_order_for_advance_payment",
                     # "numerouno.numerouno.doctype.student_group.student_group.create_sales_invoice_for_cash_payment"
                     ],
         "after_save": "numerouno.numerouno.doctype.student_group.student_group.check_and_send_unpaid_notifications",
         "after_insert": "numerouno.numerouno.notifications.event_handlers.handle_student_group_creation",
-        "on_update": "numerouno.numerouno.notifications.event_handlers.handle_student_group_instructor_update"
+        # Sales Orders must run after the Student Group is written. validate is too early
+        # (SO link validation fails because the group does not exist in DB yet).
+        "on_update": [
+            "numerouno.numerouno.notifications.event_handlers.handle_student_group_instructor_update",
+            "numerouno.numerouno.doctype.student_group.student_group.create_sales_order_from_student_group",
+        ],
 	},
     "Course Evaluation": {
         "after_insert": "numerouno.numerouno.doctype.course_evaluation.course_evaluation.auto_submit_course_evaluation_after_web_form",
