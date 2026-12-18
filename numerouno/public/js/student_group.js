@@ -16,6 +16,11 @@ frappe.ui.form.on('Student Group', {
         fill_max_strength_from_course(frm);
     },
     refresh: function(frm) {
+        fill_empty_customer_po_from_student(frm);
+        setTimeout(function() {
+            show_customer_po_on_students(frm);
+        }, 0);
+
         frm.add_custom_button(__('Create Coarse Schedule'), () => {
             show_coarse_dialog(frm);
         }, __('Actions'));
@@ -63,9 +68,12 @@ frappe.ui.form.on('Student Group Student', {
     student: function(frm, cdt, cdn) {
         let row = locals[cdt][cdn];
         if (row.student) {
-            frappe.db.get_value('Student', row.student, 'student_applicant', function(r) {
+            frappe.db.get_value('Student', row.student, ['student_applicant', 'custom_customer_purchase_order'], function(r) {
                 if (r && r.student_applicant) {
                     frappe.model.set_value(cdt, cdn, 'student_applicant', r.student_applicant);
+                }
+                if (r && r.custom_customer_purchase_order && !row.customer_purchase_order) {
+                    frappe.model.set_value(cdt, cdn, 'customer_purchase_order', r.custom_customer_purchase_order);
                 }
             });
         }
@@ -76,6 +84,76 @@ frappe.ui.form.on('Student Group Student', {
         }
     }
 });
+
+function show_customer_po_on_students(frm) {
+    const grid = frm.fields_dict.students && frm.fields_dict.students.grid;
+    if (!grid) {
+        return;
+    }
+
+    const apply = function(df) {
+        if (!df) {
+            return;
+        }
+        df.label = __('Customer PO');
+        df.read_only = 0;
+        df.hidden = 0;
+        df.in_list_view = 1;
+        df.fetch_if_empty = 1;
+        df.columns = 2;
+    };
+
+    apply(frappe.meta.get_docfield('Student Group Student', 'customer_purchase_order', frm.doc.name));
+    apply(grid.fields_map && grid.fields_map.customer_purchase_order);
+    (grid.docfields || []).forEach(function(df) {
+        if (df.fieldname === 'customer_purchase_order') {
+            apply(df);
+        }
+    });
+
+    const grid_view = frappe.get_user_settings(frm.doctype, 'GridView') || {};
+    const saved_columns = grid_view['Student Group Student'];
+    if (saved_columns && saved_columns.length) {
+        const already_shown = saved_columns.some(function(col) {
+            return col.fieldname === 'customer_purchase_order';
+        });
+        if (!already_shown) {
+            const customer_idx = saved_columns.findIndex(function(col) {
+                return col.fieldname === 'customer_name';
+            });
+            const insert_at = customer_idx >= 0 ? customer_idx + 1 : saved_columns.length;
+            saved_columns.splice(insert_at, 0, { fieldname: 'customer_purchase_order', columns: 2 });
+        }
+    }
+
+    if (grid.grid_rows && grid.grid_rows.length) {
+        try {
+            grid.update_docfield_property('customer_purchase_order', 'read_only', 0);
+            grid.update_docfield_property('customer_purchase_order', 'hidden', 0);
+            grid.update_docfield_property('customer_purchase_order', 'in_list_view', 1);
+            grid.update_docfield_property('customer_purchase_order', 'label', __('Customer PO'));
+        } catch (e) {
+            console.warn(e);
+        }
+    }
+
+    grid.setup_visible_columns();
+    grid.refresh();
+}
+
+function fill_empty_customer_po_from_student(frm) {
+    (frm.doc.students || []).forEach(function(row) {
+        if (!row.student || row.customer_purchase_order) {
+            return;
+        }
+        frappe.db.get_value('Student', row.student, 'custom_customer_purchase_order', function(r) {
+            const po = r && r.custom_customer_purchase_order;
+            if (po && !row.customer_purchase_order) {
+                frappe.model.set_value(row.doctype, row.name, 'customer_purchase_order', po);
+            }
+        });
+    });
+}
 
 function fill_max_strength_from_course(frm) {
     if (!frm.doc.course || cint(frm.doc.max_strength)) {

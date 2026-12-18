@@ -1240,6 +1240,7 @@ function _instructor_portal_boot(page) {
 	};
 	var filterControls = {};
 
+	var loadedSections = {};
 	init_filters();
 	init_tabs();
 	init_instructor_form_actions();
@@ -1249,16 +1250,8 @@ function _instructor_portal_boot(page) {
 	init_rospa_practical_actions();
 	init_rospa_learning_outcome_actions();
 	load_portal_data();
-	load_quiz_status();
-	load_results();
-	load_certificate_confirmations();
-	load_bulk_assessments();
-	load_all_instructor_forms();
-	load_safety_briefing_groups();
-	load_lv_practical_groups();
-	load_off_road_practical_groups();
-	load_rospa_practical_groups();
-	load_rospa_learning_outcome_groups();
+	loadedSections["attendance-section"] = 1;
+	loadedSections["cards-section"] = 1;
 
 	function load_portal_data() {
 		frappe.call({
@@ -1298,6 +1291,44 @@ function _instructor_portal_boot(page) {
 		});
 	}
 
+	function load_section_data(target) {
+		if (target === "quiz-section") {
+			load_quiz_status();
+		} else if (target === "result-section") {
+			load_results();
+		} else if (target === "certificate-confirm-section") {
+			load_certificate_confirmations();
+		} else if (target === "bulk-assessment-section") {
+			load_bulk_assessments();
+		} else if (target === "resit-section") {
+			load_instructor_form_section("resit");
+		} else if (target === "assessor-checklist-section") {
+			load_instructor_form_section("assessor_checklist");
+		} else if (target === "safety-briefing-section") {
+			load_safety_briefing_groups();
+		} else if (target === "lv-practical-section") {
+			load_lv_practical_groups();
+		} else if (target === "off-road-practical-section") {
+			load_off_road_practical_groups();
+		} else if (target === "rospa-practical-section") {
+			load_rospa_practical_groups();
+		} else if (target === "rospa-learning-outcome-section") {
+			load_rospa_learning_outcome_groups();
+		} else if (target === "wms-pretest-section") {
+			load_instructor_form_section("wms_pretest");
+		} else if (target === "adsd-pretest-section") {
+			load_instructor_form_section("adsd_pretest");
+		}
+	}
+
+	function ensure_section_loaded(target) {
+		if (!target || loadedSections[target]) {
+			return;
+		}
+		loadedSections[target] = 1;
+		load_section_data(target);
+	}
+
 	function init_tabs() {
 		$('.portal-tab').off('click').on('click', function () {
 			if (this.hidden) {
@@ -1308,6 +1339,7 @@ function _instructor_portal_boot(page) {
 			$(this).addClass('active');
 			$('.portal-section').attr('hidden', true);
 			$(`#${target}`).removeAttr('hidden');
+			ensure_section_loaded(target);
 		});
 	}
 
@@ -1451,17 +1483,16 @@ function _instructor_portal_boot(page) {
 		resultOffset = 0;
 		certConfirmOffset = 0;
 		reset_form_section_offsets();
+		loadedSections = {
+			"attendance-section": 1,
+			"cards-section": 1
+		};
 		load_portal_data();
-		load_quiz_status();
-		load_results();
-		load_certificate_confirmations();
-		load_bulk_assessments();
-		load_all_instructor_forms();
-		load_safety_briefing_groups();
-		load_lv_practical_groups();
-		load_off_road_practical_groups();
-		load_rospa_practical_groups();
-		load_rospa_learning_outcome_groups();
+		var activeTarget = $(".portal-tab.active").data("target") || "attendance-section";
+		if (activeTarget !== "attendance-section" && activeTarget !== "cards-section") {
+			loadedSections[activeTarget] = 1;
+			load_section_data(activeTarget);
+		}
 	}
 
 	function render_attendance(records, append) {
@@ -2472,7 +2503,7 @@ function _instructor_portal_boot(page) {
 			},
 			callback: function (r) {
 				var message = r.message || {};
-				render_bulk_assessments(message.records || []);
+				render_bulk_assessments(message.records || [], message.needs_student_group);
 			},
 			error: function () {
 				render_bulk_assessments([]);
@@ -2481,14 +2512,14 @@ function _instructor_portal_boot(page) {
 		});
 	}
 
-	function render_bulk_assessments(records) {
+	function render_bulk_assessments(records, needsStudentGroup) {
 		var $body = $("#instructor-bulk-assessment-body");
 		$body.empty();
 
 		if (!records.length) {
 			$body.append(`
 				<tr>
-					<td colspan="7" class="empty-state">No bulk assessment students found.</td>
+					<td colspan="7" class="empty-state">${needsStudentGroup ? "Select a Student Group to load bulk assessment students." : "No bulk assessment students found."}</td>
 				</tr>
 			`);
 			bind_bulk_assessment_actions();

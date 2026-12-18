@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 
 from numerouno.numerouno.permissions import ADNOC_CERTIFICATE_VIEW_ROLE
+from frappe.utils import add_days, today
+
 from numerouno.numerouno.utils.course_form_flags import (
     FLAG_ROSPA,
     FLAG_SAFETY_BRIEFING,
@@ -10,6 +12,8 @@ from numerouno.numerouno.utils.course_form_flags import (
     filter_student_groups_by_flag,
     resolve_form_flags,
 )
+
+UNFILTERED_GROUP_DAYS = 21
 
 
 def _has_adnoc_certificate_view_role(roles):
@@ -207,13 +211,41 @@ def _get_mcqs_assignments(student_group_names):
     )
 
 
-def _get_group_students(group_names):
+def _restrict_unfiltered_groups(student_group_names, student_group=None, student=None, days=UNFILTERED_GROUP_DAYS):
+    """Keep unfiltered portal lists on current/recent classes so the page does not scan years of history."""
+    if (student_group or "").strip() or (student or "").strip():
+        return student_group_names
+
+    cutoff = add_days(today(), -int(days or UNFILTERED_GROUP_DAYS))
+    filters = {}
+    if student_group_names is not None:
+        if not student_group_names:
+            return []
+        filters["name"] = ["in", list(student_group_names)]
+
+    names = frappe.get_all(
+        "Student Group",
+        filters=filters,
+        or_filters=[
+            ["to_date", ">=", cutoff],
+            ["from_date", ">=", cutoff],
+        ],
+        pluck="name",
+    )
+    return names or []
+
+
+def _get_group_students(group_names, student=None):
     if not group_names:
         return {}
 
+    filters = {"parent": ["in", list(group_names)], "active": 1}
+    if student:
+        filters["student"] = student
+
     rows = frappe.get_all(
         "Student Group Student",
-        filters={"parent": ["in", list(group_names)], "active": 1},
+        filters=filters,
         fields=["parent", "student", "student_name"],
     )
     grouped = {}
@@ -998,6 +1030,7 @@ def get_instructor_quiz_status(
         return empty_response
 
     student_group_names = _scope_student_group_names(student_group_names, student_group, course)
+    student_group_names = _restrict_unfiltered_groups(student_group_names, student_group, student)
     if student_group_names == []:
         return empty_response
 
@@ -1013,7 +1046,7 @@ def get_instructor_quiz_status(
         }
 
     group_names = {row.student_group for row in assignments if row.student_group}
-    group_students = _get_group_students(group_names)
+    group_students = _get_group_students(group_names, student=student)
     group_course_map = _get_group_course_map(group_names)
     bulk_course_map = _get_bulk_result_course_map(set(group_course_map.values()))
     bulk_plan_map = _get_latest_submitted_plan_map(group_names)
@@ -1244,10 +1277,17 @@ def get_instructor_results(
 
     records = _attach_make_model_meta(records)
 
+    can_edit_all = user == "Administrator" or "System Manager" in roles
+    allowed_groups = None if can_edit_all else _resolve_student_group_names(user, roles)
+    allowed_group_set = None if allowed_groups is None else set(allowed_groups)
+
     for row in records:
         row["theory_reports_enabled"] = not _is_rospa_course(row.get("course"))
         row["trainer_confirmed"] = int(row.get("custom_trainer_confirmed") or 0)
-        row["can_confirm_certificate"] = _can_instructor_edit_result(row.name, user, roles)
+        if can_edit_all or allowed_group_set is None:
+            row["can_confirm_certificate"] = bool(row.get("student_group"))
+        else:
+            row["can_confirm_certificate"] = row.get("student_group") in allowed_group_set
 
     return {
         "records": records,
@@ -1352,6 +1392,9 @@ def get_instructor_bulk_assessments(student_group=None, student=None, course=Non
     student_group_names = _resolve_student_group_names(user, roles, instructor)
     if student_group_names == []:
         return {"records": []}
+
+    if not student_group and not student:
+        return {"records": [], "needs_student_group": 1}
 
     group_names = _scope_student_group_names(student_group_names, student_group, course)
     if group_names == []:
