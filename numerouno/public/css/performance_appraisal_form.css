@@ -1,0 +1,342 @@
+.performance-appraisal-form-page {
+	background: #e8ebef;
+	padding: 12px 0 24px;
+}
+
+/* ---- Portal home ---- */
+.paf-portal {
+	max-width: 1180px;
+	margin: 0 auto;
+	padding: 8px 16px 28px;
+}
+
+.paf-portal-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+
+.paf-portal-head h3 {
+	margin: 0 0 4px;
+	font-size: 20px;
+}
+
+.paf-mine {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	background: #fff;
+	border: 1px solid #d9e2ec;
+	border-radius: 10px;
+	padding: 14px 16px;
+	margin-bottom: 14px;
+	box-shadow: 0 2px 10px rgba(15, 28, 45, 0.05);
+}
+
+.paf-mine.muted {
+	color: #6b7785;
+	font-size: 13px;
+}
+
+.paf-mine-title {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #6b7785;
+	margin-bottom: 2px;
+}
+
+.paf-mine-name {
+	font-weight: 600;
+	font-size: 15px;
+}
+
+.paf-mine-score {
+	margin-top: 4px;
+	font-size: 13px;
+	color: #334;
+}
+
+.paf-stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.paf-stat-card {
+	background: #fff;
+	border: 1px solid #d9e2ec;
+	border-radius: 10px;
+	padding: 14px 12px;
+	text-align: left;
+	cursor: pointer;
+	box-shadow: 0 2px 10px rgba(15, 28, 45, 0.04);
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.paf-stat-card:hover,
+.paf-stat-card.active {
+	border-color: #2490ef;
+	box-shadow: 0 4px 14px rgba(36, 144, 239, 0.12);
+}
+
+.paf-stat-value {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.1;
+	color: #1f2937;
+}
+
+.paf-stat-label {
+	font-size: 13px;
+	font-weight: 600;
+	margin-top: 4px;
+}
+
+.paf-stat-sub {
+	font-size: 11px;
+	color: #6b7785;
+	margin-top: 2px;
+}
+
+.paf-progress-wrap {
+	background: #fff;
+	border: 1px solid #d9e2ec;
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin-bottom: 14px;
+}
+
+.paf-progress-label {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-bottom: 8px;
+	font-size: 13px;
+}
+
+.paf-progress-bar {
+	height: 10px;
+	background: #eef2f6;
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.paf-progress-fill {
+	height: 100%;
+	background: linear-gradient(90deg, #2490ef, #28a745);
+	border-radius: 999px;
+	min-width: 0;
+}
+
+.paf-filters {
+	display: grid;
+	grid-template-columns: 1fr 180px;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.paf-scope-note {
+	font-size: 12px;
+	color: #6b7785;
+	margin: 0 0 10px;
+}
+
+.paf-table-wrap {
+	background: #fff;
+	border: 1px solid #d9e2ec;
+	border-radius: 10px;
+	overflow: auto;
+	box-shadow: 0 2px 10px rgba(15, 28, 45, 0.04);
+}
+
+.paf-list-table {
+	margin: 0;
+	font-size: 13px;
+}
+
+.paf-list-table th {
+	background: #f5f7fa;
+	white-space: nowrap;
+}
+
+.paf-emp-name {
+	font-weight: 600;
+}
+
+.paf-emp-id {
+	font-size: 11px;
+}
+
+.paf-badge {
+	font-size: 11px;
+}
+
+.paf-role {
+	display: inline-block;
+	background: #eef5ff;
+	color: #1a5fb4;
+	border-radius: 999px;
+	padding: 1px 8px;
+	font-size: 11px;
+	margin: 1px;
+}
+
+@media (max-width: 900px) {
+	.paf-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.paf-filters {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ---- Paper form ---- */
+.paf-picker {
+	background: #fff;
+	border-radius: 8px;
+	padding: 20px;
+	max-width: 560px;
+	margin: 0 auto 16px;
+	box-shadow: 0 4px 16px rgba(15, 28, 45, 0.08);
+}
+
+.paf-doc-wrap {
+	display: flex;
+	justify-content: center;
+	padding: 8px 12px 24px;
+	overflow-x: auto;
+}
+
+.paf-doc {
+	width: 210mm;
+	min-height: 297mm;
+	background: #fff;
+	box-shadow: 0 8px 28px rgba(15, 28, 45, 0.12);
+	padding: 10mm 12mm;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 10.5px;
+	color: #000;
+	box-sizing: border-box;
+	line-height: 1.25;
+}
+
+.paf-doc * {
+	box-sizing: border-box;
+}
+
+.paf-title {
+	border: 2px solid #000;
+	text-align: center;
+	font-weight: bold;
+	padding: 8px;
+	margin-bottom: 12px;
+	letter-spacing: 0.5px;
+	font-size: 14px;
+}
+
+.paf-section {
+	background: #efefef;
+	border: 1px solid #000;
+	text-align: center;
+	font-weight: bold;
+	padding: 5px;
+	margin: 0;
+}
+
+.paf-table {
+	width: 100%;
+	border-collapse: collapse;
+	margin-bottom: 10px;
+}
+
+.paf-table td,
+.paf-table th {
+	border: 1px solid #000;
+	padding: 5px 6px;
+	vertical-align: top;
+}
+
+.paf-table th {
+	background: #efefef;
+	text-align: center;
+	font-weight: bold;
+}
+
+.paf-c {
+	text-align: center;
+}
+
+.paf-b {
+	font-weight: bold;
+}
+
+.paf-doc input[type="text"],
+.paf-doc input[type="number"],
+.paf-doc textarea,
+.paf-doc select {
+	width: 100%;
+	border: none;
+	border-bottom: 1px dotted #666;
+	background: transparent;
+	font: inherit;
+	padding: 2px 0;
+	outline: none;
+}
+
+.paf-doc textarea {
+	border: 1px solid #ccc;
+	min-height: 42px;
+	resize: vertical;
+	padding: 4px;
+}
+
+.paf-doc input.paf-rating {
+	width: 56px;
+	text-align: center;
+	border: 1px solid #999;
+	border-radius: 2px;
+}
+
+.paf-doc .paf-readonly {
+	border-bottom: none;
+	color: #222;
+}
+
+.paf-foot {
+	margin-top: 12px;
+	font-size: 9px;
+	text-align: left;
+	color: #333;
+}
+
+.paf-toolbar-note {
+	font-size: 12px;
+	color: #5f6b7a;
+	margin: 0 0 10px;
+	text-align: center;
+}
+
+@media print {
+	.performance-appraisal-form-page .page-head,
+	.paf-toolbar-note,
+	.paf-portal {
+		display: none !important;
+	}
+
+	.paf-doc-wrap {
+		padding: 0;
+	}
+
+	.paf-doc {
+		box-shadow: none;
+		width: 100%;
+		min-height: auto;
+		padding: 0;
+	}
+}

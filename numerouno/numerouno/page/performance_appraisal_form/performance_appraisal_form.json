@@ -1,0 +1,25 @@
+{
+ "content": null,
+ "creation": "2026-12-18 15:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-18 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Numerouno",
+ "name": "performance-appraisal-form",
+ "owner": "Administrator",
+ "page_name": "performance-appraisal-form",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "HR Manager"},
+  {"role": "HR User"},
+  {"role": "NUTC Appraisal User"},
+  {"role": "Employee"}
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Performance Appraisal Portal"
+}
