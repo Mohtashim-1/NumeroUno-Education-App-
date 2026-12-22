@@ -19,13 +19,13 @@ from __future__ import annotations
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-from frappe.utils import getdate, today
+from frappe.utils import flt, getdate, today
 
 COMPANY = "Numero Uno Training and Consulting LLC"
-TEMPLATE_NAME = "NUTC Performance Appraisal"
+TEMPLATE_NAME = "NUTC Performance Appraisal"  # legacy (2025) template, kept for old records
 PRINT_FORMAT_NAME = "NUTC Performance Appraisal Form"
 CLIENT_SCRIPT_NAME = "NUTC Appraisal Performance Band"
-FORM_REF = "NUTC-P22-F07.1 - Rev. 1 - August 2025"
+FORM_REF = "NUTC-P22-F07.1 - Rev. 1 - August 2025"  # legacy reference
 APPRAISAL_ROLE = "NUTC Appraisal User"
 APPRAISAL_USERS = {
 	"Minhaj": "m.mashood@numerouno-me.com",
@@ -96,6 +96,186 @@ COMPETENCIES = [
 	),
 ]
 
+# ---------------------------------------------------------------------------
+# 2026 objective-based forms (F07.1 Admin, F07.2 Instructor/Inspector/Consultant,
+# F07.3 Management) -- same competencies, category-specific weightages (total 100).
+# ---------------------------------------------------------------------------
+GM_DESIGNATION = "General Manager"
+
+GROUP_HSE = "HSE PERFORMANCE"
+GROUP_FUNCTIONAL = "FUNCTIONAL COMPETENCIES"
+GROUP_BEHAVIORAL = "BEHAVIORAL & PERFORMANCE COMPETENCIES"
+GROUP_ORDER = [GROUP_HSE, GROUP_FUNCTIONAL, GROUP_BEHAVIORAL]
+
+CAT_ADMIN = "Admin/Support"
+CAT_INSTRUCTOR = "Instructor/Inspector/Consultant"
+CAT_MANAGEMENT = "Management"
+CATEGORY_OPTIONS = [CAT_ADMIN, CAT_INSTRUCTOR, CAT_MANAGEMENT]
+
+# (kra title, group, description lines)
+COMPETENCY_LIBRARY = [
+	(
+		"HSE Performance",
+		GROUP_HSE,
+		[
+			"Performs work assignments in a safe manner",
+			"Aware of safety of self and others",
+			"Able to identify and report hazards and take proper control based on the company's hierarchy of control",
+			"Able to follow HSE related procedures",
+			"Can participate effectively in safety discussions",
+		],
+	),
+	(
+		"Technical Competences",
+		GROUP_FUNCTIONAL,
+		[
+			"Possesses job specific knowledge",
+			"Demonstrates effective application of required knowledge and skills",
+		],
+	),
+	(
+		"Proactive",
+		GROUP_BEHAVIORAL,
+		[
+			"Able to identify potential challenges & take initiatives to improve processes",
+			"Anticipates problems",
+			"Seeks feedback",
+		],
+	),
+	(
+		"Productivity",
+		GROUP_BEHAVIORAL,
+		[
+			"Achieves goals making progress on important tasks",
+			"Task oriented",
+			"Gets things done effectively & efficiently",
+			"Uses time wisely to maximize output",
+			"Maintains required standard for quality and quantity",
+		],
+	),
+	(
+		"Adaptability",
+		GROUP_BEHAVIORAL,
+		["Learns new methods and techniques quickly", "Responds readily to new situations"],
+	),
+	(
+		"Problem Solving & Decision Making",
+		GROUP_BEHAVIORAL,
+		["Sizes up problems quickly", "Makes prompt, sound decisions after analysing relevant facts"],
+	),
+	(
+		"Planning & Organizing",
+		GROUP_BEHAVIORAL,
+		[
+			"Plans ahead and prioritizes what to be achieved",
+			"Focuses on important tasks",
+			"Allocates time and resources effectively",
+			"Resource management",
+			"Deadline oriented",
+		],
+	),
+	(
+		"Communication Skills",
+		GROUP_BEHAVIORAL,
+		[
+			"Expresses ideas clearly in speech & writing",
+			"Listens actively and responds thoroughly",
+			"Keeps others informed as appropriate",
+		],
+	),
+	(
+		"Punctuality",
+		GROUP_BEHAVIORAL,
+		["Reports to work on time", "Respects other's time", "Shows up ready to work"],
+	),
+	(
+		"Personal Development",
+		GROUP_BEHAVIORAL,
+		[
+			"Invests in career development via identifying strengths, weakness and goals to develop",
+			"Engages in continuous learning and acquiring new skills",
+			"Seeks mentorship and challenging assignments",
+		],
+	),
+]
+
+# weightage per competency, in COMPETENCY_LIBRARY order
+CATEGORY_CONFIG = {
+	CAT_ADMIN: {
+		"code": "F07.1",
+		"form_ref": "NUTC-P22-F07.1 - Rev. 01 - 2026",
+		"title": "PERFORMANCE APPRAISAL FORM (ADMIN/SUPPORT)",
+		"template": "NUTC Appraisal 2026 - Admin/Support",
+		"pdp_role": "Admin",
+		"weights": [15, 20, 8, 16, 6, 6, 8, 10, 4, 7],
+	},
+	CAT_INSTRUCTOR: {
+		"code": "F07.2",
+		"form_ref": "NUTC-P22-F07.2 - Rev. 01 - 2026",
+		"title": "PERFORMANCE APPRAISAL FORM (INSTRUCTOR / INSPECTOR / CONSULTANT)",
+		"template": "NUTC Appraisal 2026 - Instructor/Inspector/Consultant",
+		"pdp_role": "Instructor",
+		"weights": [18, 30, 8, 8, 5, 5, 5, 12, 3, 6],
+	},
+	CAT_MANAGEMENT: {
+		"code": "F07.3",
+		"form_ref": "NUTC-P22-F07.3 - Rev. 01 - 2026",
+		"title": "PERFORMANCE APPRAISAL FORM (MANAGEMENT)",
+		"template": "NUTC Appraisal 2026 - Management",
+		"pdp_role": "Management",
+		"weights": [15, 20, 10, 10, 5, 12, 10, 10, 3, 5],
+	},
+}
+
+for _cat, _cfg in CATEGORY_CONFIG.items():
+	assert sum(_cfg["weights"]) == 100, _cat
+
+PDP_FORM_REF = "NUTC-P22-F17 - Rev. 0 - 2026"
+
+INSTRUCTOR_WORDS = ("trainer", "instructor", "inspector", "consultant", "assessor", "examiner")
+
+
+def category_for_designation(designation: str | None) -> str:
+	"""Pick the 2026 appraisal template from the employee designation."""
+	d = (designation or "").strip().lower()
+	if not d:
+		return CAT_ADMIN
+	if "manager" in d:
+		return CAT_MANAGEMENT
+	if any(w in d for w in INSTRUCTOR_WORDS):
+		return CAT_INSTRUCTOR
+	return CAT_ADMIN
+
+
+def get_category_config(category: str | None) -> dict:
+	"""Full competency list (with group/description/weight) for one category."""
+	category = category if category in CATEGORY_CONFIG else CAT_ADMIN
+	cfg = CATEGORY_CONFIG[category]
+	competencies = []
+	for (title, group, lines), weight in zip(COMPETENCY_LIBRARY, cfg["weights"]):
+		competencies.append(
+			{
+				"kra": title,
+				"group": group,
+				"description": "\n".join(lines),
+				"per_weightage": weight,
+			}
+		)
+	return {
+		"category": category,
+		"code": cfg["code"],
+		"form_ref": cfg["form_ref"],
+		"title": cfg["title"],
+		"template": cfg["template"],
+		"pdp_role": cfg["pdp_role"],
+		"competencies": competencies,
+	}
+
+
+def all_category_configs() -> dict:
+	return {cat: get_category_config(cat) for cat in CATEGORY_OPTIONS}
+
+
 # (lower bound %, upper bound %, rating, description) -- Section II of the form
 RATING_BANDS = [
 	(90, None, "Outstanding", "Performance is consistently superior and significantly exceeds position requirements."),
@@ -106,8 +286,8 @@ RATING_BANDS = [
 		None,
 		50,
 		"Unsatisfactory",
-		"Performance consistently fails to meet minimum position requirements, employee lacks skills "
-		"required or fails to utilise necessary skills.",
+		"Performance consistently fails to meet minimum position requirement; employee lacks skills "
+		"required or fails to utilize necessary skills.",
 	),
 ]
 
@@ -122,7 +302,9 @@ def get_band(percentage: float) -> str:
 
 
 def create_kras():
-	for title, description, _weight in COMPETENCIES:
+	"""KRAs for the 2026 competencies (shared by the three category templates)."""
+	for title, _group, lines in COMPETENCY_LIBRARY:
+		description = "\n".join(lines)
 		if frappe.db.exists("KRA", title):
 			doc = frappe.get_doc("KRA", title)
 			doc.description = description
@@ -135,47 +317,169 @@ def create_kras():
 
 def create_feedback_criteria():
 	"""Same competencies re-used for line manager / reviewer feedback ratings."""
-	for title, _description, _weight in COMPETENCIES:
+	for title, _group, _lines in COMPETENCY_LIBRARY:
 		if not frappe.db.exists("Employee Feedback Criteria", title):
 			frappe.get_doc(
 				{"doctype": "Employee Feedback Criteria", "criteria": title}
 			).insert(ignore_permissions=True)
 
 
-def create_appraisal_template():
-	if frappe.db.exists("Appraisal Template", TEMPLATE_NAME):
-		doc = frappe.get_doc("Appraisal Template", TEMPLATE_NAME)
-	else:
-		doc = frappe.new_doc("Appraisal Template")
-		doc.template_title = TEMPLATE_NAME
+def create_appraisal_templates() -> list[str]:
+	"""One Appraisal Template per 2026 form (F07.1 / F07.2 / F07.3)."""
+	names = []
+	for category in CATEGORY_OPTIONS:
+		cfg = get_category_config(category)
+		name = cfg["template"]
+		if frappe.db.exists("Appraisal Template", name):
+			doc = frappe.get_doc("Appraisal Template", name)
+		else:
+			doc = frappe.new_doc("Appraisal Template")
+			doc.template_title = name
 
-	doc.description = (
-		f"Annual performance appraisal competencies as per {FORM_REF}. "
-		"Each competency is rated 0-5 by the appraiser and weighted to a score out of 100."
-	)
-	doc.set("goals", [])
-	doc.set("rating_criteria", [])
-
-	for title, _description, weight in COMPETENCIES:
-		doc.append("goals", {"key_result_area": title, "per_weightage": weight})
-		doc.append("rating_criteria", {"criteria": title, "per_weightage": weight})
-
-	doc.save(ignore_permissions=True)
-	return doc.name
-
-
-def assign_template_to_designations(template: str = TEMPLATE_NAME):
-	"""Use the NUTC template by default for every employee designation."""
-	designations = frappe.get_all("Designation", pluck="name")
-	for designation in designations:
-		frappe.db.set_value(
-			"Designation",
-			designation,
-			"appraisal_template",
-			template,
-			update_modified=False,
+		doc.description = (
+			f"{cfg['title']} - {cfg['form_ref']}. "
+			"Each competency is rated from 0 up to its weightage; the total is out of 100."
 		)
-	return len(designations)
+		doc.set("goals", [])
+		doc.set("rating_criteria", [])
+		for row in cfg["competencies"]:
+			doc.append("goals", {"key_result_area": row["kra"], "per_weightage": row["per_weightage"]})
+			doc.append("rating_criteria", {"criteria": row["kra"], "per_weightage": row["per_weightage"]})
+		doc.save(ignore_permissions=True)
+		names.append(doc.name)
+	return names
+
+
+def assign_template_to_designations():
+	"""Default Appraisal Template per designation based on its 2026 category."""
+	count = 0
+	for designation in frappe.get_all("Designation", pluck="name"):
+		template = get_category_config(category_for_designation(designation))["template"]
+		frappe.db.set_value(
+			"Designation", designation, "appraisal_template", template, update_modified=False
+		)
+		count += 1
+	return count
+
+
+def migrate_appraisals_to_2026_forms(cycle: str | None = None) -> dict:
+	"""Move draft appraisals of the cycle onto the category-specific 2026 form.
+
+	Keeps any rating already given to a competency (as a 0-5 star value, so it stays
+	proportional to the new weightage) and the remarks.
+	"""
+	year = getdate(today()).year
+	cycle = cycle or f"NUTC Appraisal {year}"
+	moved = skipped = 0
+	for row in frappe.get_all(
+		"Appraisal",
+		filters={"appraisal_cycle": cycle, "docstatus": 0},
+		fields=["name", "designation"],
+	):
+		doc = frappe.get_doc("Appraisal", row.name)
+		category = doc.get("custom_appraisal_category") or category_for_designation(doc.designation)
+		cfg = get_category_config(category)
+		current = {g.kra: g for g in doc.goals or []}
+
+		already_ok = (
+			doc.get("custom_appraisal_category") == category
+			and doc.appraisal_template == cfg["template"]
+			and len(current) == len(cfg["competencies"])
+			and all(c["kra"] in current for c in cfg["competencies"])
+		)
+		if already_ok:
+			skipped += 1
+			continue
+
+		doc.set("goals", [])
+		stars_total = 0.0
+		points_total = 0.0
+		for comp in cfg["competencies"]:
+			prev = current.get(comp["kra"])
+			score = flt(prev.score) if prev else 0
+			weight = comp["per_weightage"]
+			earned = score * weight / 100.0
+			stars_total += earned
+			points_total += score / 5.0 * weight
+			doc.append(
+				"goals",
+				{
+					"kra": comp["kra"],
+					"per_weightage": weight,
+					"score": score,
+					"score_earned": earned,
+					"custom_remarks": (prev.get("custom_remarks") if prev else "") or "",
+				},
+			)
+		doc.appraisal_template = cfg["template"]
+		doc.custom_appraisal_category = category
+		doc.total_score = flt(stars_total, 3)
+		doc.final_score = doc.total_score
+		doc.custom_score_percentage = flt(points_total, 2)
+		doc.custom_performance_band = get_band(points_total) if points_total else ""
+		doc.save(ignore_permissions=True)
+		moved += 1
+	frappe.db.commit()
+	return {"moved": moved, "unchanged": skipped}
+
+
+def _ensure_role_perm(role: str, doctype: str, rights: dict):
+	"""Upsert a Custom DocPerm row for role/doctype."""
+	if not frappe.db.exists("Role", role):
+		return
+	filters = {"parent": doctype, "role": role, "permlevel": 0}
+	name = frappe.db.get_value("Custom DocPerm", filters, "name")
+	doc = frappe.get_doc("Custom DocPerm", name) if name else frappe.new_doc("Custom DocPerm")
+	doc.parent = doctype
+	doc.role = role
+	doc.permlevel = 0
+	for field in (
+		"select",
+		"read",
+		"write",
+		"create",
+		"delete",
+		"submit",
+		"cancel",
+		"amend",
+		"report",
+		"export",
+		"import",
+		"share",
+		"print",
+		"email",
+	):
+		doc.set(field, rights.get(field, 0))
+	doc.save(ignore_permissions=True)
+
+
+def assign_managers_as_appraisers(cycle: str | None = None):
+	"""Set Appraiser = Employee.reports_to (manager) on appraisals missing an appraiser."""
+	year = getdate(today()).year
+	cycle = cycle or f"NUTC Appraisal {year}"
+	updated = 0
+	rows = frappe.get_all(
+		"Appraisal",
+		filters={"appraisal_cycle": cycle, "docstatus": ["<", 2]},
+		fields=["name", "employee", "custom_appraiser", "custom_line_manager"],
+	)
+	for row in rows:
+		reports_to = frappe.db.get_value("Employee", row.employee, "reports_to")
+		if not reports_to:
+			continue
+		manager_name = frappe.db.get_value("Employee", reports_to, "employee_name") or ""
+		values = {}
+		if not row.custom_appraiser:
+			values["custom_appraiser"] = reports_to
+			values["custom_appraiser_name"] = manager_name
+		if not row.custom_line_manager:
+			values["custom_line_manager"] = reports_to
+			values["custom_line_manager_name"] = manager_name
+		if values:
+			frappe.db.set_value("Appraisal", row.name, values, update_modified=False)
+			updated += 1
+	frappe.db.commit()
+	return updated
 
 
 def grant_appraisal_access(users: dict[str, str] | None = None):
@@ -215,6 +519,13 @@ def grant_appraisal_access(users: dict[str, str] | None = None):
 			"print": 1,
 		},
 	}
+
+	# Employees can view/sign their own appraisal via the portal (API enforces scope).
+	_ensure_role_perm(
+		"Employee",
+		"Appraisal",
+		{"read": 1, "write": 1, "print": 1, "report": 1},
+	)
 
 	# A Custom DocPerm on a doctype makes Frappe ignore ALL of its standard DocPerms, so
 	# carry the standard role permissions over first or HR User/Manager etc. lose access.
@@ -341,6 +652,142 @@ def create_custom_fields_for_form():
 				"fieldtype": "Small Text",
 				"insert_after": "remarks",
 			},
+			{
+				"fieldname": "custom_employee_signature",
+				"label": "Employee Signature",
+				"fieldtype": "Long Text",
+				"insert_after": "custom_professional_development",
+				"hidden": 1,
+			},
+			{
+				"fieldname": "custom_employee_signed_on",
+				"label": "Employee Signed On",
+				"fieldtype": "Datetime",
+				"insert_after": "custom_employee_signature",
+				"read_only": 1,
+			},
+			{
+				"fieldname": "custom_appraiser_signature",
+				"label": "Appraiser Signature",
+				"fieldtype": "Long Text",
+				"insert_after": "custom_employee_signed_on",
+				"hidden": 1,
+			},
+			{
+				"fieldname": "custom_appraiser_signed_on",
+				"label": "Appraiser Signed On",
+				"fieldtype": "Datetime",
+				"insert_after": "custom_appraiser_signature",
+				"read_only": 1,
+			},
+			{
+				"fieldname": "custom_line_manager_signature",
+				"label": "Line Manager Signature",
+				"fieldtype": "Long Text",
+				"insert_after": "custom_appraiser_signed_on",
+				"hidden": 1,
+			},
+			{
+				"fieldname": "custom_line_manager_signed_on",
+				"label": "Line Manager Signed On",
+				"fieldtype": "Datetime",
+				"insert_after": "custom_line_manager_signature",
+				"read_only": 1,
+			},
+			{
+				"fieldname": "custom_appraisal_category",
+				"label": "Appraisal Form Category",
+				"fieldtype": "Select",
+				"options": "\n".join(CATEGORY_OPTIONS),
+				"insert_after": "custom_appraisal_year",
+				"in_standard_filter": 1,
+				"description": "F07.1 Admin/Support, F07.2 Instructor/Inspector/Consultant, F07.3 Management",
+			},
+			{
+				"fieldname": "custom_pdp_required",
+				"label": "Mandatory PDP Required?",
+				"fieldtype": "Select",
+				"options": "\nYes\nNo",
+				"insert_after": "custom_professional_development",
+			},
+			{
+				"fieldname": "custom_appraisee_comments",
+				"label": "Appraisee Comments",
+				"fieldtype": "Small Text",
+				"insert_after": "custom_pdp_required",
+			},
+			{
+				"fieldname": "custom_appraiser_comments",
+				"label": "Appraiser Comments",
+				"fieldtype": "Small Text",
+				"insert_after": "custom_appraisee_comments",
+			},
+			{
+				"fieldname": "custom_gm_overall_assessment",
+				"label": "GM: Overall Performance Assessment",
+				"fieldtype": "Small Text",
+				"insert_after": "custom_line_manager_signed_on",
+			},
+			{
+				"fieldname": "custom_gm_values_alignment",
+				"label": "GM: Alignment with Numero Uno Values & Culture",
+				"fieldtype": "Small Text",
+				"insert_after": "custom_gm_overall_assessment",
+			},
+			{
+				"fieldname": "custom_gm_salary_review",
+				"label": "GM: Salary Review Recommendation",
+				"fieldtype": "Select",
+				"options": "\nYes\nNo\nAs per Policy",
+				"insert_after": "custom_gm_values_alignment",
+			},
+			{
+				"fieldname": "custom_gm_bonus",
+				"label": "GM: Bonus / Incentive / Gift",
+				"fieldtype": "Select",
+				"options": "\nYes\nNo\nAs per Policy",
+				"insert_after": "custom_gm_salary_review",
+			},
+			{
+				"fieldname": "custom_gm_promotion",
+				"label": "GM: Promotion / Role Expansion",
+				"fieldtype": "Select",
+				"options": "\nYes\nNo\nFuture Consideration",
+				"insert_after": "custom_gm_bonus",
+			},
+			{
+				"fieldname": "custom_gm_pdp_approved",
+				"label": "GM: PDP Approved",
+				"fieldtype": "Select",
+				"options": "\nYes\nRevise\nNot Required",
+				"insert_after": "custom_gm_promotion",
+			},
+			{
+				"fieldname": "custom_gm_notes",
+				"label": "GM: Special Notes / Directives",
+				"fieldtype": "Small Text",
+				"insert_after": "custom_gm_pdp_approved",
+			},
+			{
+				"fieldname": "custom_gm_name",
+				"label": "GM Name",
+				"fieldtype": "Data",
+				"insert_after": "custom_gm_notes",
+			},
+			{
+				"fieldname": "custom_gm_signature",
+				"label": "GM Signature",
+				"fieldtype": "Long Text",
+				"insert_after": "custom_gm_name",
+				"hidden": 1,
+			},
+			{
+				"fieldname": "custom_gm_signed_on",
+				"label": "GM Signed On",
+				"fieldtype": "Datetime",
+				"insert_after": "custom_gm_signature",
+				"read_only": 1,
+			},
 		],
 		"Appraisal Goal": [
 			{
@@ -397,6 +844,8 @@ function set_nutc_performance_band(frm) {
 
 
 def get_print_format_html() -> str:
+	import json
+
 	scale_rows = "".join(
 		f"""<tr>
 			<td class="c b">{_band_label(lower, upper)}</td>
@@ -406,34 +855,68 @@ def get_print_format_html() -> str:
 		for lower, upper, rating, desc in RATING_BANDS
 	)
 
-	return (
-		"""
+	group_of = {title: group for title, group, _lines in COMPETENCY_LIBRARY}
+	cfg_map = {
+		cat: {"title": cfg["title"], "form_ref": cfg["form_ref"]} for cat, cfg in CATEGORY_CONFIG.items()
+	}
+	default_cat = CAT_ADMIN
+	group_order = json.dumps(GROUP_ORDER)
+	band_names = json.dumps([r[2] for r in RATING_BANDS])
+
+	head = (
+		"{% set group_of = "
+		+ json.dumps(group_of)
+		+ " %}\n{% set cfg_map = "
+		+ json.dumps(cfg_map)
+		+ " %}\n{% set group_order = "
+		+ group_order
+		+ " %}\n{% set band_names = "
+		+ band_names
+		+ " %}\n{% set default_cat = "
+		+ json.dumps(default_cat)
+		+ " %}\n"
+	)
+
+	body = """
 <style>
 	.nutc-appraisal { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #000; }
 	.nutc-appraisal table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
 	.nutc-appraisal td, .nutc-appraisal th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
 	.nutc-appraisal .title { border: 2px solid #000; text-align: center; font-weight: bold;
-		padding: 6px; margin-bottom: 12px; letter-spacing: .5px; }
+		padding: 6px; margin-bottom: 12px; letter-spacing: .5px; font-size: 13px; }
 	.nutc-appraisal .section { background: #efefef; border: 1px solid #000; text-align: center;
 		font-weight: bold; padding: 4px; margin-bottom: 0; }
+	.nutc-appraisal .group { background: #d9e8ee; text-align: left; font-weight: bold; }
 	.nutc-appraisal th { background: #efefef; text-align: center; font-weight: bold; }
 	.nutc-appraisal .c { text-align: center; }
+	.nutc-appraisal .r { text-align: right; }
 	.nutc-appraisal .b { font-weight: bold; }
-	.nutc-appraisal .fill { height: 46px; }
+	.nutc-appraisal .fill { min-height: 40px; white-space: pre-line; }
+	.nutc-appraisal .desc { white-space: pre-line; }
+	.nutc-appraisal .sig img { max-height: 38px; max-width: 100%; }
 	.nutc-appraisal .foot { margin-top: 14px; font-size: 9px; text-align: left; }
+	.nutc-appraisal .chk { margin-right: 14px; white-space: nowrap; }
 </style>
 
+{% set category = doc.get("custom_appraisal_category") or default_cat %}
+{% set cfg = cfg_map.get(category) or cfg_map[default_cat] %}
+{% set appraiser_designation = frappe.db.get_value("Employee", doc.custom_appraiser, "designation") if doc.custom_appraiser else "" %}
+{% set rows = doc.goals if doc.goals else doc.appraisal_kra %}
+{% set pct = doc.custom_score_percentage or ((doc.final_score or doc.total_score or 0) * 20) %}
+{% set band = doc.custom_performance_band or ("Outstanding" if pct >= 90 else ("Exceeding" if pct >= 80
+	else ("Proficient" if pct >= 65 else ("Inconsistent" if pct >= 50 else ("Unsatisfactory" if pct else ""))))) %}
+{% macro box(on) %}{{ "&#9745;" if on else "&#9744;" }}{% endmacro %}
+
 <div class="nutc-appraisal">
-	<div class="title">PERFORMANCE APPRAISAL FORM</div>
+	<div class="title">{{ cfg.title }}</div>
 
 	<div class="section">SECTION I : APPRAISAL INFORMATION</div>
-	{% set appraiser_designation = frappe.db.get_value("Employee", doc.custom_appraiser, "designation") if doc.custom_appraiser else "" %}
 	<table>
 		<tr>
-			<td width="30%"><b>Employee Name:</b><br>{{ doc.employee_name or "" }}</td>
-			<td width="12%"><b>Emp. No.:</b><br>{{ doc.employee or "" }}</td>
+			<td width="30%"><b>Appraisee Name:</b><br>{{ doc.employee_name or "" }}</td>
+			<td width="15%"><b>Emp. No.:</b><br>{{ doc.employee or "" }}</td>
 			<td width="30%"><b>Appraiser Name:</b><br>{{ doc.custom_appraiser_name or "" }}</td>
-			<td width="12%"><b>Emp. No.:</b><br>{{ doc.custom_appraiser or "" }}</td>
+			<td width="15%"><b>Emp. No.:</b><br>{{ doc.custom_appraiser or "" }}</td>
 		</tr>
 		<tr>
 			<td colspan="2"><b>Position Title:</b> {{ doc.designation or "" }}</td>
@@ -450,67 +933,104 @@ def get_print_format_html() -> str:
 			<th width="18%">Rating</th>
 			<th>Description</th>
 		</tr>
-		"""
-		+ scale_rows
-		+ """
+		""" + scale_rows + """
 	</table>
 
-	<div class="section">SECTION III : RATING BY APPRAISER</div>
-	{% set rows = doc.goals if doc.goals else doc.appraisal_kra %}
+	<div class="section">SECTION III : PERFORMANCE EVALUATION</div>
 	<table>
 		<tr>
 			<th width="18%">COMPETENCY</th>
-			<th width="37%">DESCRIPTION</th>
+			<th width="38%">DESCRIPTION</th>
 			<th width="8%">WEIGHT %</th>
-			<th width="12%">RATING</th>
-			<th width="25%">REMARKS</th>
+			<th width="10%">RTG</th>
+			<th width="26%">REMARKS</th>
 		</tr>
+		{% for group in group_order %}
+		<tr><td colspan="5" class="group">{{ group }}</td></tr>
+		{% set ns = namespace(points=0) %}
 		{% for row in rows %}
-		{% set kra_name = row.kra %}
-		<tr>
-			<td>{{ kra_name }}</td>
-			<td>{{ frappe.db.get_value("KRA", kra_name, "description") or "" }}</td>
-			<td class="c">{{ row.per_weightage | round(0) | int }}</td>
-			<td class="c">
-				{% if row.get("score") %}
-					{{ row.score }} / 5 ({{ (row.score * 20) | round(0) | int }}%)
-				{% endif %}
-			</td>
-			<td>{{ row.get("custom_remarks") or "" }}</td>
-		</tr>
+			{% if group_of.get(row.kra) == group %}
+			{% set points = ((row.get("score") or 0) | float) / 5 * (row.per_weightage | float) %}
+			{% set ns.points = ns.points + points %}
+			<tr>
+				<td>{{ row.kra }}</td>
+				<td class="desc">{{ frappe.db.get_value("KRA", row.kra, "description") or "" }}</td>
+				<td class="c">{{ row.per_weightage | round(0) | int }}</td>
+				<td class="c">{% if row.get("score") %}{{ points | round(1) }}{% endif %}</td>
+				<td>{{ row.get("custom_remarks") or "" }}</td>
+			</tr>
+			{% endif %}
+		{% endfor %}
+		<tr><td colspan="3" class="r b">Score:</td><td class="c b">{{ ns.points | round(1) if ns.points else "" }}</td><td></td></tr>
 		{% endfor %}
 	</table>
 
+	<div class="section">SECTION IV : TOTAL SCORE &amp; FINAL RATING</div>
 	<table>
-		<tr><td><b>Professional Development Identified:</b><div class="fill">{{ doc.custom_professional_development or "" }}</div></td></tr>
-		<tr><td><b>Overall Performance Remarks:</b><div class="fill">{{ doc.remarks or "" }}</div></td></tr>
-		{% set score = doc.final_score or doc.total_score or 0 %}
-		{% set pct = doc.custom_score_percentage or (score * 20) %}
-		{% set band = doc.custom_performance_band or ("Outstanding" if pct >= 90 else ("Exceeding" if pct >= 80
-			else ("Proficient" if pct >= 65 else ("Inconsistent" if pct >= 50 else "Unsatisfactory")))) %}
-		<tr><td><b>Overall Performance Rating:</b>
-			{% if pct %}{{ pct | round(1) }}% &mdash; {{ band }}{% endif %}
+		<tr><td width="25%" class="b">TOTAL SCORE:</td><td>{% if pct %}{{ pct | round(1) }} / 100{% endif %}</td></tr>
+		<tr><td class="b">FINAL RATING:</td><td>
+			{% for name in band_names %}<span class="chk">{{ box(band == name) }} {{ name }}</span>{% endfor %}
 		</td></tr>
 	</table>
 
+	<div class="section">SECTION V : PROFESSIONAL DEVELOPMENT (PDP LINKAGE)</div>
 	<table>
-		<tr>
-			<th width="25%"></th>
-			<th width="30%">Name</th>
-			<th width="25%">Signature</th>
-			<th width="20%">Date</th>
-		</tr>
-		<tr><td class="b">Employee</td><td>{{ doc.employee_name or "" }}</td><td></td><td></td></tr>
-		<tr><td class="b">Appraiser</td><td>{{ doc.custom_appraiser_name or "" }}</td><td></td><td></td></tr>
-		<tr><td class="b">Line Manager</td><td>{{ doc.custom_line_manager_name or "" }}</td><td></td><td></td></tr>
+		<tr><td width="25%" class="b">Mandatory PDP Required?</td><td>
+			<span class="chk">{{ box(doc.get("custom_pdp_required") == "Yes") }} Yes</span>
+			<span class="chk">{{ box(doc.get("custom_pdp_required") == "No") }} No</span>
+		</td></tr>
 	</table>
 
-	<div class="foot">"""
-		+ FORM_REF
-		+ """</div>
+	<div class="section">SECTION VI : COMMENTS</div>
+	<table>
+		<tr><td><b>APPRAISEE COMMENTS</b><div class="fill">{{ doc.get("custom_appraisee_comments") or "" }}</div></td></tr>
+		<tr><td><b>APPRAISER COMMENTS</b><div class="fill">{{ doc.get("custom_appraiser_comments") or doc.remarks or "" }}</div></td></tr>
+	</table>
+
+	<div class="section">SECTION VII : APPROVAL</div>
+	<table>
+		<tr><th width="20%"></th><th width="30%">NAME</th><th width="30%">SIGNATURE</th><th width="20%">DATE</th></tr>
+		<tr><td class="b">APPRAISEE</td><td>{{ doc.employee_name or "" }}</td>
+			<td class="sig">{% if doc.custom_employee_signature %}<img src="{{ doc.custom_employee_signature }}">{% endif %}</td>
+			<td>{{ frappe.format(doc.custom_employee_signed_on, {"fieldtype": "Datetime"}) if doc.custom_employee_signed_on else "" }}</td></tr>
+		<tr><td class="b">APPRAISER</td><td>{{ doc.custom_appraiser_name or "" }}</td>
+			<td class="sig">{% if doc.custom_appraiser_signature %}<img src="{{ doc.custom_appraiser_signature }}">{% endif %}</td>
+			<td>{{ frappe.format(doc.custom_appraiser_signed_on, {"fieldtype": "Datetime"}) if doc.custom_appraiser_signed_on else "" }}</td></tr>
+		<tr><td class="b">LINE MANAGER</td><td>{{ doc.custom_line_manager_name or "" }}</td>
+			<td class="sig">{% if doc.custom_line_manager_signature %}<img src="{{ doc.custom_line_manager_signature }}">{% endif %}</td>
+			<td>{{ frappe.format(doc.custom_line_manager_signed_on, {"fieldtype": "Datetime"}) if doc.custom_line_manager_signed_on else "" }}</td></tr>
+	</table>
+
+	<div class="section">IX : GM REVIEW &amp; APPROVAL</div>
+	<table>
+		<tr><th width="35%">Item</th><th>GM Comments</th></tr>
+		<tr><td class="b">Overall Performance Assessment</td><td class="fill">{{ doc.get("custom_gm_overall_assessment") or "" }}</td></tr>
+		<tr><td class="b">Alignment with Numero Uno Values &amp; Culture</td><td class="fill">{{ doc.get("custom_gm_values_alignment") or "" }}</td></tr>
+	</table>
+	<table>
+		<tr><th colspan="2">GM Decision &amp; Direction</th></tr>
+		<tr><td width="35%" class="b">Salary Review Recommendation</td><td>
+			{% for o in ["Yes", "No", "As per Policy"] %}<span class="chk">{{ box(doc.get("custom_gm_salary_review") == o) }} {{ o }}</span>{% endfor %}</td></tr>
+		<tr><td class="b">Bonus / Incentive / Gift</td><td>
+			{% for o in ["Yes", "No", "As per Policy"] %}<span class="chk">{{ box(doc.get("custom_gm_bonus") == o) }} {{ o }}</span>{% endfor %}</td></tr>
+		<tr><td class="b">Promotion / Role Expansion</td><td>
+			{% for o in ["Yes", "No", "Future Consideration"] %}<span class="chk">{{ box(doc.get("custom_gm_promotion") == o) }} {{ o }}</span>{% endfor %}</td></tr>
+		<tr><td class="b">PDP Approved</td><td>
+			{% for o in ["Yes", "Revise", "Not Required"] %}<span class="chk">{{ box(doc.get("custom_gm_pdp_approved") == o) }} {{ o }}</span>{% endfor %}</td></tr>
+		<tr><td class="b">Special Notes / Directives</td><td class="fill">{{ doc.get("custom_gm_notes") or "" }}</td></tr>
+	</table>
+	<table>
+		<tr><th colspan="3">GM Approval</th></tr>
+		<tr><th width="35%">Name</th><th width="40%">Signature</th><th>Date</th></tr>
+		<tr><td>{{ doc.get("custom_gm_name") or "" }}</td>
+			<td class="sig">{% if doc.get("custom_gm_signature") %}<img src="{{ doc.custom_gm_signature }}">{% endif %}</td>
+			<td>{{ frappe.format(doc.custom_gm_signed_on, {"fieldtype": "Datetime"}) if doc.get("custom_gm_signed_on") else "" }}</td></tr>
+	</table>
+
+	<div class="foot">{{ cfg.form_ref }}</div>
 </div>
 """
-	)
+	return head + body
 
 
 def _band_label(lower, upper) -> str:
@@ -566,8 +1086,8 @@ def create_appraisal_cycle(year: int | None = None):
 	# Final score = appraiser's weighted competency score only (as per the paper form)
 	doc.final_score_formula = "goal_score"
 	doc.description = (
-		f"Annual performance appraisal cycle for {year} as per {FORM_REF}. "
-		"Appraisers rate each competency from 0 to 5; scores are weighted to a total out of 100."
+		f"Annual performance appraisal cycle for {year} - forms F07.1 / F07.2 / F07.3 (Rev. 01 - 2026). "
+		"Appraisers rate each competency from 0 up to its weightage; the total is out of 100."
 	)
 	doc.save(ignore_permissions=True)
 	return doc.name
@@ -576,18 +1096,21 @@ def create_appraisal_cycle(year: int | None = None):
 def setup(year: int | None = None):
 	create_kras()
 	create_feedback_criteria()
-	template = create_appraisal_template()
-	designations = assign_template_to_designations(template)
+	templates = create_appraisal_templates()
+	designations = assign_template_to_designations()
 	create_custom_fields_for_form()
 	create_client_script()
 	create_print_format()
 	cycle = create_appraisal_cycle(year)
+	backfilled = assign_managers_as_appraisers(cycle)
+	migrated = migrate_appraisals_to_2026_forms(cycle)
 
 	frappe.db.commit()
 	frappe.clear_cache()
 
-	print(f"Appraisal Template: {template}")
+	print(f"Appraisal Templates: {templates}")
 	print(f"Appraisal Cycle: {cycle}")
 	print(f"Print Format: {PRINT_FORMAT_NAME}")
-	print(f"KRAs: {len(COMPETENCIES)} competencies, total weightage 100%")
 	print(f"Designations assigned: {designations}")
+	print(f"Managers set as appraisers on: {backfilled} appraisals")
+	print(f"Draft appraisals moved to 2026 forms: {migrated}")

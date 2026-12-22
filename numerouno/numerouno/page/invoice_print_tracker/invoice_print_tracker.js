@@ -132,7 +132,7 @@ class SalesInvoiceTrackingPage {
 						<th>${__("Customer")}</th>
 						<th>${__("Date")}</th>
 						<th>${__("Grand Total")}</th>
-						<th>${__("Print Status")}</th>
+						<th>${__("Payment Status")}</th>
 						<th>${__("Email Sent")}</th>
 						<th>${__("Original Sent")}</th>
 						<th>${__("Remarks")}</th>
@@ -145,12 +145,9 @@ class SalesInvoiceTrackingPage {
 		const $tbody = this.$table_wrap.find("tbody");
 
 		this.rows.forEach((row, idx) => {
-			const status = row.printed
-				? `<span class="indicator-pill green">${__("Printed")}</span>`
-				: `<span class="indicator-pill orange">${__("Not printed")}</span>`;
-			const printed_meta = row.printed_on
-				? `<div class="text-muted small">${frappe.datetime.str_to_user(row.printed_on)}</div>`
-				: "";
+			const status = row.is_paid == null ? "—" : row.is_paid
+				? `<span class="indicator-pill green">${__("Paid")}</span>`
+				: `<span class="indicator-pill orange">${__("Not Paid")}</span>`;
 			$tbody.append(`
 				<tr data-idx="${idx}">
 					<td><input type="checkbox" class="sit-row-select" data-idx="${idx}"></td>
@@ -160,7 +157,7 @@ class SalesInvoiceTrackingPage {
 					<td>${frappe.utils.escape_html(row.customer_name || row.customer || "")}</td>
 					<td>${frappe.datetime.str_to_user(row.invoice_date)}</td>
 					<td>${frappe.format(row.grand_total, { fieldtype: "Currency", options: row.currency })}</td>
-					<td>${status}${printed_meta}</td>
+					<td>${status}</td>
 					<td class="text-center"><input type="checkbox" class="sit-email" data-idx="${idx}" ${
 						row.email_sent ? "checked" : ""
 					}></td>

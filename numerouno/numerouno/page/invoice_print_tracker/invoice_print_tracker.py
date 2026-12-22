@@ -49,6 +49,7 @@ def get_invoices(filters=None):
 			si.customer_name,
 			si.posting_date AS invoice_date,
 			si.grand_total,
+			si.outstanding_amount = 0 AS is_paid,
 			si.currency,
 			sit.name AS tracking_name,
 			IFNULL(sit.printed, 0) AS printed,

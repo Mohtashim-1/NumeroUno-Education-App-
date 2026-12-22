@@ -1,0 +1,326 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-22 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "section_info",
+  "employee",
+  "employee_name",
+  "role_category",
+  "column_break_1",
+  "department",
+  "appraisal_year",
+  "line_manager",
+  "line_manager_name",
+  "appraisal",
+  "status",
+  "section_focus",
+  "key_strengths",
+  "development_areas",
+  "section_objectives",
+  "objectives",
+  "section_training",
+  "training_plan",
+  "section_assignments",
+  "assignments",
+  "section_support",
+  "support_manager",
+  "support_budget",
+  "support_tools",
+  "section_review",
+  "midyear_review",
+  "midyear_review_date",
+  "section_sign",
+  "employee_signature",
+  "employee_signed_on",
+  "line_manager_signature",
+  "line_manager_signed_on",
+  "hr_name",
+  "hr_signature",
+  "hr_signed_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "PDP-.YYYY.-.#####",
+   "default": "PDP-.YYYY.-.#####",
+   "reqd": 1,
+   "set_only_once": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "section_info",
+   "fieldtype": "Section Break",
+   "label": "Section 1: Employee Information"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Employee Name",
+   "fetch_from": "employee.employee_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "role_category",
+   "fieldtype": "Select",
+   "label": "Position / Role Category",
+   "options": "\nAdmin\nInstructor\nManagement",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Data",
+   "label": "Department"
+  },
+  {
+   "fieldname": "appraisal_year",
+   "fieldtype": "Data",
+   "label": "Appraisal Year",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_manager",
+   "fieldtype": "Link",
+   "label": "Line Manager",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "line_manager_name",
+   "fieldtype": "Data",
+   "label": "Line Manager Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "appraisal",
+   "fieldtype": "Link",
+   "label": "Appraisal",
+   "options": "Appraisal",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nIn Progress\nCompleted",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_focus",
+   "fieldtype": "Section Break",
+   "label": "Section 2: Development Focus (Based on Appraisal Outcome)"
+  },
+  {
+   "fieldname": "key_strengths",
+   "fieldtype": "Small Text",
+   "label": "Key Strengths to capitalize on"
+  },
+  {
+   "fieldname": "development_areas",
+   "fieldtype": "Small Text",
+   "label": "Development Areas Identified (skills, knowledge, or behaviors requiring improvement)"
+  },
+  {
+   "fieldname": "section_objectives",
+   "fieldtype": "Section Break",
+   "label": "Section 3: Development Objectives (Next 12 Months)",
+   "description": "Objectives must be SMART - Specific, Measurable, Achievable, Relevant, Time-bound"
+  },
+  {
+   "fieldname": "objectives",
+   "fieldtype": "Table",
+   "label": "Development Objectives",
+   "options": "PDP Objective"
+  },
+  {
+   "fieldname": "section_training",
+   "fieldtype": "Section Break",
+   "label": "Section 4: Training & Certification Plan"
+  },
+  {
+   "fieldname": "training_plan",
+   "fieldtype": "Table",
+   "label": "Training & Certification Plan",
+   "options": "PDP Training Item"
+  },
+  {
+   "fieldname": "section_assignments",
+   "fieldtype": "Section Break",
+   "label": "Section 5: On-the-Job & Stretch Assignments"
+  },
+  {
+   "fieldname": "assignments",
+   "fieldtype": "Table",
+   "label": "On-the-Job & Stretch Assignments",
+   "options": "PDP Assignment"
+  },
+  {
+   "fieldname": "section_support",
+   "fieldtype": "Section Break",
+   "label": "Section 6: Support Required"
+  },
+  {
+   "fieldname": "support_manager",
+   "fieldtype": "Small Text",
+   "label": "Manager / Mentor Support"
+  },
+  {
+   "fieldname": "support_budget",
+   "fieldtype": "Small Text",
+   "label": "Training Budget / Resources"
+  },
+  {
+   "fieldname": "support_tools",
+   "fieldtype": "Small Text",
+   "label": "Tools / Exposure Required"
+  },
+  {
+   "fieldname": "section_review",
+   "fieldtype": "Section Break",
+   "label": "Mid-Year Review"
+  },
+  {
+   "fieldname": "midyear_review",
+   "fieldtype": "Small Text",
+   "label": "Mid-Year Progress Review"
+  },
+  {
+   "fieldname": "midyear_review_date",
+   "fieldtype": "Date",
+   "label": "Mid-Year Review Date"
+  },
+  {
+   "fieldname": "section_sign",
+   "fieldtype": "Section Break",
+   "label": "Section 7: Review & Commitment"
+  },
+  {
+   "fieldname": "employee_signature",
+   "fieldtype": "Long Text",
+   "label": "Employee Signature",
+   "hidden": 1
+  },
+  {
+   "fieldname": "employee_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Employee Signed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_manager_signature",
+   "fieldtype": "Long Text",
+   "label": "Line Manager Signature",
+   "hidden": 1
+  },
+  {
+   "fieldname": "line_manager_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Line Manager Signed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hr_name",
+   "fieldtype": "Data",
+   "label": "HR Name"
+  },
+  {
+   "fieldname": "hr_signature",
+   "fieldtype": "Long Text",
+   "label": "HR Signature",
+   "hidden": 1
+  },
+  {
+   "fieldname": "hr_signed_on",
+   "fieldtype": "Datetime",
+   "label": "HR Signed On",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-22 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Numerouno",
+ "name": "Personal Development Plan",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "NUTC Appraisal User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "employee_name",
+ "track_changes": 1
+}
