@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"kb3XPLg8lb\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"d_KVM1gsf9\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"bmhPS3RFDV\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Third Party Certificate\",\"col\":3}},{\"id\":\"OkYnjFShG3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Invoice Portal\",\"col\":3}},{\"id\":\"DC9AYDYjNC\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Lookup\",\"col\":3}},{\"id\":\"75utty062p\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Petty Cash Sheet\",\"col\":3}},{\"id\":\"rsr04t8eu8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Paid by Samy\",\"col\":3}},{\"id\":\"gqk5ahkmjf\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Repay Samy\",\"col\":3}},{\"id\":\"JVu8-FJZCu\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"0v94hVUW0R\",\"type\":\"card\",\"data\":{\"card_name\":\"Certificate\",\"col\":4}},{\"id\":\"_11CpcxewH\",\"type\":\"card\",\"data\":{\"card_name\":\"Attendance\",\"col\":4}},{\"id\":\"xjcB_ZeKiM\",\"type\":\"card\",\"data\":{\"card_name\":\"Student Card\",\"col\":4}},{\"id\":\"AkiVGf1eS-\",\"type\":\"card\",\"data\":{\"card_name\":\"Quiz\",\"col\":4}},{\"id\":\"_hPf2KbGF4\",\"type\":\"card\",\"data\":{\"card_name\":\"Schedule Assignment\",\"col\":4}},{\"id\":\"oJijfYyTt3\",\"type\":\"card\",\"data\":{\"card_name\":\"Driving Card\",\"col\":4}},{\"id\":\"iDJzUI8HbM\",\"type\":\"card\",\"data\":{\"card_name\":\"Customer Invoice\",\"col\":4}},{\"id\":\"CXIrjSD2za\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
+ "content": "[{\"id\":\"kb3XPLg8lb\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"d_KVM1gsf9\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"bmhPS3RFDV\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Third Party Certificate\",\"col\":3}},{\"id\":\"OkYnjFShG3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Invoice Portal\",\"col\":3}},{\"id\":\"DC9AYDYjNC\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Customer Lookup\",\"col\":3}},{\"id\":\"75utty062p\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Petty Cash Sheet\",\"col\":3}},{\"id\":\"rsr04t8eu8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Paid by Samy\",\"col\":3}},{\"id\":\"gqk5ahkmjf\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Repay Samy\",\"col\":3}},{\"id\":\"bbxqhxh9z1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Client Contracts\",\"col\":3}},{\"id\":\"nqbdu3tyfp\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Client POs\",\"col\":3}},{\"id\":\"nupayrecv1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payments Received\",\"col\":3}},{\"id\":\"nusoafoll1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SOA Follow-up\",\"col\":3}},{\"id\":\"invemails1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Invoice Emails\",\"col\":3}},{\"id\":\"nusalesp1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Person Analytics\",\"col\":3}},{\"id\":\"nuxw6n3cl7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Staff Advances\",\"col\":3}},{\"id\":\"nu1xg4yme8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Payment Signatures\",\"col\":3}},{\"id\":\"nuattsearch\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Attendance Search\",\"col\":3}},{\"id\":\"JVu8-FJZCu\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"0v94hVUW0R\",\"type\":\"card\",\"data\":{\"card_name\":\"Certificate\",\"col\":4}},{\"id\":\"_11CpcxewH\",\"type\":\"card\",\"data\":{\"card_name\":\"Attendance\",\"col\":4}},{\"id\":\"xjcB_ZeKiM\",\"type\":\"card\",\"data\":{\"card_name\":\"Student Card\",\"col\":4}},{\"id\":\"AkiVGf1eS-\",\"type\":\"card\",\"data\":{\"card_name\":\"Quiz\",\"col\":4}},{\"id\":\"_hPf2KbGF4\",\"type\":\"card\",\"data\":{\"card_name\":\"Schedule Assignment\",\"col\":4}},{\"id\":\"oJijfYyTt3\",\"type\":\"card\",\"data\":{\"card_name\":\"Driving Card\",\"col\":4}},{\"id\":\"iDJzUI8HbM\",\"type\":\"card\",\"data\":{\"card_name\":\"Customer Invoice\",\"col\":4}},{\"id\":\"CXIrjSD2za\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
  "creation": "2025-04-30 01:03:10.313208",
  "custom_blocks": [],
  "docstatus": 0,
@@ -402,7 +402,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-25 14:56:32.743064",
+ "modified": "2026-12-29 11:18:01.336095",
  "modified_by": "m.mashood@numerouno-me.com",
  "module": "Numerouno",
  "name": "NumeroUNO",
@@ -471,6 +471,73 @@
    "link_to": "Samy Account Entry",
    "stats_filter": "[]",
    "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Client Contracts",
+   "link_to": "Client Contract",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Client POs",
+   "link_to": "Client PO",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Payments Received",
+   "link_to": "Payments Received Analytics",
+   "report_ref_doctype": "Payment Entry",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "SOA Follow-up",
+   "type": "URL",
+   "url": "/soa-follow-up"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Sales Person Analytics",
+   "link_to": "Sales Person Analytics",
+   "report_ref_doctype": "Sales Invoice",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Staff Advances",
+   "link_to": "Staff Advance",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Payment Signatures",
+   "link_to": "Payment Signatures",
+   "report_ref_doctype": "Payment Signature",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Attendance Search",
+   "link_to": "Attendance Search",
+   "report_ref_doctype": "Student Group",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Invoice Emails",
+   "type": "URL",
+   "url": "/invoice-emails"
   }
  ],
  "title": "NumeroUNO"

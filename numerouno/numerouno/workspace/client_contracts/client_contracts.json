@@ -1,0 +1,87 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"feituijsta\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Client Contracts</b></span>\",\"col\":12}},{\"id\":\"fwkmssrmbx\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Contracts\",\"col\":3}},{\"id\":\"gmn0omtexc\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Contracts Expiring Soon\",\"col\":3}},{\"id\":\"twc039nqzv\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Draft Contracts\",\"col\":3}},{\"id\":\"b3u1j9hmm9\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Expired Contracts\",\"col\":3}},{\"id\":\"5ikz4ht80d\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"7lwpx66gff\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"All Contracts\",\"col\":3}},{\"id\":\"bhdk2ifo4z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Expiring Soon\",\"col\":3}},{\"id\":\"wm8aadf53z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Drafts to Check\",\"col\":3}},{\"id\":\"pjmz5koy97\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Invoices\",\"col\":3}}]",
+ "creation": "2026-12-27 22:52:04.250472",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "file",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Client Contracts",
+ "links": [],
+ "modified": "2026-12-27 23:01:08.798915",
+ "modified_by": "erp@numerouno-me.com",
+ "module": "Numerouno",
+ "name": "Client Contracts",
+ "number_cards": [
+  {
+   "label": "Active Contracts",
+   "number_card_name": "Active Contracts"
+  },
+  {
+   "label": "Contracts Expiring Soon",
+   "number_card_name": "Contracts Expiring Soon"
+  },
+  {
+   "label": "Draft Contracts",
+   "number_card_name": "Draft Contracts"
+  },
+  {
+   "label": "Expired Contracts",
+   "number_card_name": "Expired Contracts"
+  }
+ ],
+ "owner": "erp@numerouno-me.com",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Cash Approver - Manager"
+  },
+  {
+   "role": "Cash Approver - Accounts"
+  },
+  {
+   "role": "Client Contract User"
+  }
+ ],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "All Contracts",
+   "link_to": "Client Contract",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "format": "{} due",
+   "label": "Expiring Soon",
+   "link_to": "Client Contract",
+   "stats_filter": "[[\"Client Contract\",\"status\",\"=\",\"Expiring Soon\",false]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "format": "{} drafts",
+   "label": "Drafts to Check",
+   "link_to": "Client Contract",
+   "stats_filter": "[[\"Client Contract\",\"status\",\"=\",\"Draft\",false]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Sales Invoices",
+   "link_to": "Sales Invoice",
+   "type": "DocType"
+  }
+ ],
+ "title": "Client Contracts"
+}

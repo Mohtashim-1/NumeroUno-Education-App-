@@ -17,8 +17,8 @@
  "is_hidden": 0,
  "label": "Vehicles",
  "links": [],
- "modified": "2026-04-27 16:16:50.140378",
- "modified_by": "Administrator",
+ "modified": "2026-12-29 19:52:30.393398",
+ "modified_by": "m.mashood@numerouno-me.com",
  "module": "Numerouno",
  "name": "Vehicles",
  "number_cards": [],
@@ -29,6 +29,9 @@
  "roles": [
   {
    "role": "Vehicle User"
+  },
+  {
+   "role": "Employee"
   }
  ],
  "sequence_id": 35.0,

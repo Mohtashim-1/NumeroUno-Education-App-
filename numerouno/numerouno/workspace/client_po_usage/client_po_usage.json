@@ -1,0 +1,70 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"afq56l1g9c\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Client PO Usage</b></span>\",\"col\":12}},{\"id\":\"163ro9aapr\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active POs\",\"col\":3}},{\"id\":\"vmijnjg0b1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"POs Running Low\",\"col\":3}},{\"id\":\"7eu8yvr58y\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finished POs\",\"col\":3}},{\"id\":\"nqwesrjum4\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Expired POs\",\"col\":3}},{\"id\":\"1mjftwpipw\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"807mry8bms\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"All Client POs\",\"col\":3}},{\"id\":\"fppv0nxlwe\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"PO Utilisation\",\"col\":3}}]",
+ "creation": "2026-12-27 23:10:55.465260",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "hide_custom": 0,
+ "icon": "file",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Client PO Usage",
+ "links": [],
+ "modified": "2026-12-27 23:10:55.465260",
+ "modified_by": "erp@numerouno-me.com",
+ "module": "Numerouno",
+ "name": "Client PO Usage",
+ "number_cards": [
+  {
+   "label": "Active POs",
+   "number_card_name": "Active POs"
+  },
+  {
+   "label": "POs Running Low",
+   "number_card_name": "POs Running Low"
+  },
+  {
+   "label": "Finished POs",
+   "number_card_name": "Finished POs"
+  },
+  {
+   "label": "Expired POs",
+   "number_card_name": "Expired POs"
+  }
+ ],
+ "owner": "erp@numerouno-me.com",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Cash Approver - Manager"
+  },
+  {
+   "role": "Cash Approver - Accounts"
+  },
+  {
+   "role": "Client Contract User"
+  }
+ ],
+ "sequence_id": 31.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "All Client POs",
+   "link_to": "Client PO",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "",
+   "label": "PO Utilisation",
+   "link_to": "Client PO Utilisation",
+   "report_ref_doctype": "Client PO",
+   "type": "Report"
+  }
+ ],
+ "title": "Client PO Usage"
+}
